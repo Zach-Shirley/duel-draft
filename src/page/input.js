@@ -1,6 +1,8 @@
 // Turns mouse, keyboard or gamepad into the one input object the rules understand.
 import { save } from './save.js';
+import { canTouch, readTouch, clearTouch } from './touch.js';
 export const DEVICES = { mouse: 'Mouse + WASD', keysL: 'Keyboard, left side', keysR: 'Keyboard, right side', pad0: 'Gamepad 1', pad1: 'Gamepad 2' };
+if (canTouch) DEVICES.touch = 'Touch screen';
 export const DEFAULT_KEYS = {
   mouse: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', down: 'KeyS', parry: 'ShiftLeft' },
   keysL: { left: 'KeyA', right: 'KeyD', jump: 'KeyW', down: 'KeyS', fire: 'KeyF', parry: 'KeyG', up: 'KeyR', low: 'KeyV' },
@@ -38,6 +40,7 @@ function assisted(st, i, tilt) {
 }
 export function read(device, st, i) {
   const p = st.players[i];
+  if (device === 'touch') return readTouch(() => assisted(st, i, 0), a => (mem[i].aim = a));
   if (device === 'mouse') {
     const k = keysOf('mouse'), [ax, ay] = view(mouse.x, mouse.y);
     return { mx: (down.has(k.right) ? 1 : 0) - (down.has(k.left) ? 1 : 0), jump: down.has(k.jump) || down.has('Space'), down: down.has(k.down), aim: Math.atan2(ay - p.y + 4, ax - p.x), fire: mouse.l, parry: mouse.r || down.has(k.parry) };

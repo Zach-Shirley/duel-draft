@@ -4,7 +4,7 @@ A one-against-one platform duel for the browser. Fight a short round with pistol
 
 **Play:** https://zach-shirley.github.io/duel-draft/
 
-**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads. Touch is not supported, and the game says so on phones. Balance is measured with computer players only: every card wins between 41% and 60%, and every themed build between 35% and 64%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
+**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads; phones by touch, held sideways. Balance is measured with computer players only: every card wins between 41% and 60%, and every themed build between 35% and 64%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
 
 ## What is in it
 
@@ -61,7 +61,7 @@ Balance history: [BALANCE.md](BALANCE.md). Raw results are in `results/`.
 
 ## Tested, and not
 
-Four rounds of measure-and-change are done, about 3,600 simulated rounds each; see [BALANCE.md](BALANCE.md). A last measurement of the current rules is running. Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, Safari and Firefox, the sound by ear, and how hard it feels to a person.
+Four rounds of measure-and-change are done, about 3,600 simulated rounds each; see [BALANCE.md](BALANCE.md). Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, a real phone (touch is tested in Chromium with simulated fingers), Safari and Firefox, the sound by ear, and how hard it feels to a person.
 
 ## Credits
 

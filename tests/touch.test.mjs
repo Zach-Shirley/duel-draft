@@ -1,0 +1,20 @@
+// Thumb controls, checked without a browser: a stand-in page receives touches and we read what the duel would be told.
+import test from 'node:test'; import assert from 'node:assert/strict';
+const mk = () => ({ style: {}, h: {}, classes: new Set(), classList: null, firstChild: { style: {} }, append() {}, addEventListener(n, f) { this.h[n] = f; } });
+const node = () => { const e = mk(); e.classList = { toggle: (c, v) => (v ? e.classes.add(c) : e.classes.delete(c)), contains: c => e.classes.has(c) }; return e; };
+const kids = {}, layer = node(); layer.querySelector = s => (kids[s] ||= node());
+globalThis.window = globalThis; globalThis.innerWidth = 844; globalThis.innerHeight = 390; globalThis.matchMedia = () => ({ matches: false }); globalThis.addEventListener = () => {};
+globalThis.document = { createElement: () => layer }; let clock = 1000; Object.defineProperty(globalThis, 'performance', { value: { now: () => clock }, configurable: true });
+const T = await import('../src/page/touch.js'); T.initTouch({ append() {} }, () => {}, () => {}); T.showTouch(true, false);
+const send = (n, id, x, y) => layer.h[n]({ target: layer, cancelable: true, preventDefault() {}, changedTouches: [{ identifier: id, clientX: x, clientY: y }] });
+const read = () => T.readTouch(() => 'assist', a => a), FIRE = [768, 308], JUMP = [664, 336], PARRY = [778, 204];
+const start = () => { T.clearTouch(); clock += 1000; };
+test('nothing held means nothing happens', () => { start(); assert.deepEqual(read(), { mx: 0, jump: false, down: false, aim: 'assist', fire: false, parry: false }); });
+test('stick moves, reverses quickly, jumps and drops', () => { start(); send('touchstart', 1, 100, 250); read(); assert.equal(read().mx, 0); send('touchmove', 1, 140, 250); assert.equal(read().mx, 1); assert.equal(read().jump, false); send('touchmove', 1, 260, 250); send('touchmove', 1, 160, 250); assert.equal(read().mx, -1, 'one stick width back is full speed the other way'); send('touchend', 1, 160, 250); assert.equal(read().mx, 0);
+  clock += 500; send('touchstart', 2, 100, 250); send('touchmove', 2, 105, 212); assert.ok(read().jump); send('touchmove', 2, 100, 245); assert.ok(!read().jump, 'let go of the jump so it can be pressed again'); send('touchmove', 2, 100, 290); assert.ok(read().down); send('touchend', 2, 0, 0); });
+test('running sideways never jumps or drops by accident', () => { start(); send('touchstart', 1, 100, 250); clock += 500; read(); for (const dy of [-25, 0, 25]) { send('touchmove', 1, 145, 250 + dy); const r = read(); assert.ok(!r.jump && !r.down); } send('touchend', 1, 0, 0); });
+test('both thumbs at once', () => { start(); send('touchstart', 1, 100, 250); send('touchmove', 1, 145, 250); send('touchstart', 2, ...FIRE); send('touchstart', 3, ...JUMP); send('touchstart', 4, ...PARRY); const r = read(); assert.deepEqual([r.mx, r.fire, r.jump, r.parry], [1, true, true, true]); for (const i of [1, 2, 3, 4]) send('touchend', i, 0, 0); clock += 500; assert.deepEqual(read(), { mx: 0, jump: false, down: false, aim: 'assist', fire: false, parry: false }); });
+test('a tap shorter than one step still counts, once', () => { start(); send('touchstart', 1, ...PARRY); send('touchend', 1, ...PARRY); assert.ok(read().parry); assert.ok(!read().parry); });
+test('an old tap is forgotten', () => { start(); send('touchstart', 1, ...JUMP); send('touchend', 1, ...JUMP); clock += 400; assert.ok(!read().jump); });
+test('holding Fire aims by itself, dragging aims by hand', () => { start(); send('touchstart', 1, ...FIRE); assert.equal(read().aim, 'assist'); send('touchmove', 1, FIRE[0] - 40, FIRE[1]); const r = read(); assert.ok(r.fire); assert.ok(Math.abs(Math.abs(r.aim) - Math.PI) < 1e-9); send('touchend', 1, 0, 0); });
+test('a cancelled touch lets go', () => { start(); send('touchstart', 1, ...FIRE); send('touchcancel', 1, 0, 0); clock += 400; assert.ok(!read().fire); });
