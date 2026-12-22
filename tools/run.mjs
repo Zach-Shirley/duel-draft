@@ -1,4 +1,5 @@
 // Balance reports. Usage: node tools/run.mjs <bare|levels|lab|matches> [count] [salt]
+// Big samples are split: "lab-part 400 <salt>" writes raw rounds to .shots/lab-<salt>.json, and "lab-report <tag>" merges them.
 import fs from 'node:fs';
 import { pool } from './pool.mjs';
 import { CARDS } from '../src/rules/cards.js';
@@ -19,8 +20,9 @@ if (what === 'levels') {
     say(`level ${l} beats level ${l - 1}: ${pc(R.filter(x => x.w === 0).length / R.length)} of bare rounds (${R.length}), ${pc(M.filter(x => x.winner === 0).length / M.length)} of full matches (${M.length})`);
   }
 }
-if (what === 'lab') {
-  const R = await pool('lab', +countArg || 4000, { salt }); summary(R);
+if (what === 'lab-part') { const R = await pool('lab', +countArg || 400, { salt }); fs.mkdirSync('.shots', { recursive: true }); fs.writeFileSync(`.shots/lab-${salt}.json`, JSON.stringify(R)); }
+if (what === 'lab' || what === 'lab-report') {
+  const R = what === 'lab' ? await pool('lab', +countArg || 4000, { salt }) : fs.readdirSync('.shots').filter(f => f.startsWith(`lab-${countArg}`)).flatMap(f => JSON.parse(fs.readFileSync('.shots/' + f))); summary(R);
   const byN = {}; for (const r of R) (byN[r.n] ||= []).push(r);
   for (const n in byN) say(`  ${n} cards each: ${avg(byN[n].map(x => x.t)).toFixed(1)} s, sudden downs ${pc(avg(byN[n].map(x => +(x.k < 1))))}, curtain ${pc(avg(byN[n].map(x => +x.c)))}`);
   arenas(R);

@@ -1,0 +1,231 @@
+import { CARDS, CARD, buildStats, cardLines } from '../rules/cards.js';
+import { ARENAS, ARENA } from '../rules/arenas.js';
+import { createRound, step, DT } from '../rules/engine.js';
+import { makeBot, botThink, resetBot, choose, worksWith, LEVELS } from '../rules/bot.js';
+import { createMatch, nextArena, offerFor, pick, roundDone, swapped, RULES } from '../rules/match.js';
+import { makeRng } from '../rules/rng.js';
+import { save, store, wipe } from './save.js';
+import { icon } from './icons.js';
+import * as snd from './sound.js';
+import * as inp from './input.js';
+import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, drawMask, TEAM } from './draw.js';
+import { RIVALS, BOT_LOOK } from './rivals.js';
+
+const $ = s => document.querySelector(s), screen = $('#screen'), hud = $('#hud'), toastEl = $('#toast');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let G = null;            // the duel in progress
+let mode = 'menu';       // menu | intro | fight | after | draft | paused | end | lost
+let idleArena = ARENAS[Math.floor(Math.random() * ARENAS.length)], backTo = home, toastT = 0;
+const touchOnly = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+
+// ------------------------------------------------------------ screen helpers
+function show(html, clear) { screen.innerHTML = html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+function hide() { screen.className = ''; screen.innerHTML = ''; }
+function toast(s) { toastEl.textContent = s; toastEl.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = ''; }, 2200); }
+function paintMasks() { screen.querySelectorAll('canvas[data-mask]').forEach(c => { const k = +c.dataset.big || 1; c.width = c.height = 144 * k; const x = c.getContext('2d'); x.translate(72 * k, 82 * k); drawMask(x, c.dataset.mask, c.dataset.color, +c.dataset.face || 1, 40 * k); }); }
+const maskTag = (m, color, extra = '') => `<canvas data-mask="${m}" data-color="${color}" ${extra}></canvas>`;
+screen.addEventListener('click', e => { snd.wake(); const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; snd.play('tap'); acts[b.dataset.do]?.(b.dataset.v, b); });
+screen.addEventListener('change', e => { const b = e.target.closest('[data-ch]'); if (b) acts[b.dataset.ch]?.(b.type === 'checkbox' ? b.checked : b.value, b); });
+screen.addEventListener('input', e => { if (e.target.dataset.ch === 'volume') acts.volume(e.target.value); });
+
+function cardHtml(id, { key, build, tag = 'button', small, foot = '', unseen, attrs = '' } = {}) {
+  const c = CARD[id]; let lines;
+  if (build) { const a = buildStats(build), b = buildStats([...build, id]); lines = compare(a, b, c); } else { const l = cardLines(c); lines = [...l.good.map(x => ['good', x]), ...l.bad.map(x => ['bad', x])]; }
+  const mates = build ? worksWith(id).filter(x => build.includes(x)) : [];
+  return `<${tag} class="card ${c.kind} ${small ? 'small' : ''} ${unseen ? 'unseen' : ''}" ${attrs}><span class="hd"><span class="ic">${icon(id)}</span>${key ? `<span class="key">${key}</span>` : ''}</span><strong>${c.name}</strong>${c.text ? `<span class="tx">${c.text}</span>` : ''}${mates.length ? `<span class="pair">Works with your ${mates.slice(0, 2).map(x => CARD[x].name).join(' and ')}</span>` : ''}<ul>${lines.map(([k, s]) => `<li class="${k}">${s}</li>`).join('')}</ul>${foot}</${tag}>`;
+}
+const SHOW = { hp: ['Health', 1, 0], dmg: ['Damage', 1, 0], count: ['Shots at once', 1, 0], ammo: ['Ammo', 1, 0], reload: ['Reload', -1, 1, 's'], fireGap: ['Time between shots', -1, 2, 's'], shotSpeed: ['Shot speed', 1, 0], shotSize: ['Shot size', 1, 0], range: ['Range', 1, 0, '%', 100], spread: ['Spread', -1, 0, '', 100], knock: ['Knockback', 1, 1, 'x'], parryCd: ['Parry cooldown', -1, 1, 's'], parryWin: ['Parry window', 1, 2, 's'], speed: ['Move speed', 1, 0], jump: ['Jump', 1, 0], airJumps: ['Air jumps', 1, 0], size: ['Body size', -1, 0, '%', 100] };
+function compare(a, b, c) {
+  const out = []; for (const k in SHOW) { if (!(k in c.add) && !(k in c.mul)) continue; const [n, dir, dp, u = '', m = 1] = SHOW[k], f = v => (v * m).toFixed(dp) + u; if (f(a[k]) === f(b[k])) { out.push(['dim', `${n} already at its limit`]); continue; } out.push([(b[k] - a[k]) * dir > 0 ? 'good' : 'bad', `${n} ${f(a[k])} → ${f(b[k])}`]); }
+  return out.sort((x, y) => (x[0] === 'bad') - (y[0] === 'bad'));
+}
+const count = ids => { const m = new Map(); for (const id of ids) m.set(id, (m.get(id) || 0) + 1); return [...m]; };
+const chips = ids => `<div class="chips">${count(ids).map(([id, n]) => { const l = cardLines(CARD[id]); return `<span class="chip ${CARD[id].kind}" title="${esc(CARD[id].name + ': ' + [CARD[id].text, ...l.good, ...l.bad].filter(Boolean).join(' · '))}">${icon(id)}${n > 1 ? `<em>${n}</em>` : ''}</span>`; }).join('')}</div>`;
+
+// ------------------------------------------------------------ menus
+function home() {
+  mode = 'menu'; G = null; hud.hidden = true; backTo = home;
+  const s = save.going;
+  show(`<div class="wrap home"><div><h1>Duel Draft</h1><p>Two duelists, one stage. Lose a round and you draft an upgrade. Cards stack until it gets silly.</p>
+  ${touchOnly ? '<p class="panel"><b>This game needs a keyboard and mouse, or a gamepad.</b> Touch controls are not supported. You can still browse the cards here.</p>' : ''}
+  <div class="menu">${s ? `<button class="main" data-do="resume" autofocus>Continue duel (${s.score[0]}–${s.score[1]})</button>` : ''}<button class="${s ? '' : 'main'}" data-do="ladder" ${s ? '' : 'autofocus'}>Solo ladder</button><button data-do="quick">Quick duel</button><button data-do="two">Two players</button><button data-do="cards">Card collection</button><button data-do="lab">Card lab</button><div class="row"><button data-do="help">How to play</button><button data-do="settings">Settings</button></div></div></div>
+  <div class="duo">${maskTag('plain', TEAM[0], 'data-big="2"')}${maskTag('fox', TEAM[1], 'data-big="2" data-face="-1"')}</div></div>`);
+}
+function ladder() {
+  backTo = home; const n = save.ladder;
+  show(`<div class="wrap"><h2>Solo ladder</h2><p class="dim">Beat each rival to meet the next. First to ${RULES.target} rounds. Losing costs nothing: try again.</p><div class="rivals">${RIVALS.map((r, i) => `<button class="rival ${i === n ? 'on' : ''}" data-do="rival" data-v="${i}" ${i > n ? 'disabled' : ''} ${i === Math.min(n, 9) ? 'autofocus' : ''}>${maskTag(r.mask, r.color)}<span>${i + 1}. ${r.name}</span><small>${i < n ? 'Beaten' : i > n ? 'Locked' : LEVELS[r.level].name}</small></button>`).join('')}</div>
+  <p>${n < 10 ? `<b>${RIVALS[n].name}.</b> ${RIVALS[n].line}` : 'You beat the whole ladder. Any rival will take a rematch.'}</p><div class="row"><label class="dim">Controls ${deviceSelect('quickDevice', save.quick.device)}</label><button data-do="home">Back</button></div></div>`);
+}
+const deviceSelect = (ch, v, x = '') => `<select data-ch="${ch}" ${x}>${Object.entries(inp.DEVICES).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+const targetSelect = () => `<select data-ch="target">${[3, 5, 7].map(n => `<option ${n === save.target ? 'selected' : ''} value="${n}">First to ${n} rounds</option>`).join('')}</select>`;
+function quick() {
+  backTo = home;
+  show(`<div class="wrap narrow"><h2>Quick duel</h2><p class="dim">One match against the computer.</p><h3>Opponent</h3><div class="row">${[1, 2, 3, 4, 5].map(l => `<button class="${save.quick.level === l ? 'on' : ''}" data-do="level" data-v="${l}">${LEVELS[l].name}</button>`).join('')}</div><h3>Match</h3><div class="row">${targetSelect()}${deviceSelect('quickDevice', save.quick.device)}</div><div class="row" style="margin-top:22px"><button class="main" data-do="startQuick" autofocus>Start duel</button><button data-do="home">Back</button></div></div>`);
+}
+function two() {
+  backTo = home;
+  show(`<div class="wrap narrow"><h2>Two players</h2><p class="dim">Share one keyboard, or plug in gamepads. Keyboard players' pistols point at the opponent on their own; timing, arc and lead are up to you.</p><h3>Controls</h3><div class="set"><label>Red player</label>${deviceSelect('dev', save.two[0], 'data-v="0"')}<label>Blue player</label>${deviceSelect('dev', save.two[1], 'data-v="1"')}<label>Match</label>${targetSelect()}</div>${keysTable(save.two)}<p class="dim">Gamepads found: ${inp.padCount()}. Press a button on a gamepad to wake it.</p><div class="row" style="margin-top:16px"><button class="main" data-do="startTwo" autofocus>Start duel</button><button data-do="home">Back</button></div></div>`);
+}
+const keysTable = ds => `<div class="builds">${ds.map((d, i) => `<div class="panel"><b style="color:${TEAM[i]}">${inp.DEVICES[d]}</b>${keysFor(d)}</div>`).join('')}</div>`;
+function keysFor(d) {
+  if (d.startsWith('pad')) return '<div class="keys"><kbd>Left stick</kbd><span>Move, down to drop</span><kbd>A</kbd><span>Jump</span><kbd>Right stick</kbd><span>Aim</span><kbd>RT / RB</kbd><span>Fire</span><kbd>LT / LB</kbd><span>Parry</span></div>';
+  const k = inp.keysOf(d), n = inp.keyName, r = (a, b) => `<span>${a}</span><span>${b}</span>`;
+  return `<div class="keys">${r(`<kbd>${n(k.left)}</kbd> <kbd>${n(k.right)}</kbd>`, 'Move')}${r(`<kbd>${n(k.jump)}</kbd>${d === 'mouse' ? ' <kbd>Space</kbd>' : ''}`, 'Jump, again in the air, or off walls')}${r(`<kbd>${n(k.down)}</kbd>`, 'Drop through boards, fall faster')}${d === 'mouse' ? r('<kbd>Mouse</kbd> <kbd>Left click</kbd>', 'Aim and fire (hold to repeat)') + r(`<kbd>Right click</kbd> <kbd>${n(k.parry)}</kbd>`, 'Parry') : r(`<kbd>${n(k.fire)}</kbd>`, 'Fire') + r(`<kbd>${n(k.parry)}</kbd>`, 'Parry') + r(`<kbd>${n(k.up)}</kbd> <kbd>${n(k.low)}</kbd>`, 'Aim higher or lower')}</div>`;
+}
+function help(first) {
+  const go = first === true;
+  show(`<div class="wrap narrow"><h2>How to play</h2><div class="panel">${keysFor(G ? G.dev[0] || 'mouse' : save.quick.device)}</div><p><b>Parry.</b> For a fifth of a second you catch any shot and send it where you aim. A catch cuts the wait in half. A miss leaves you unable to fire for a moment.</p><p><b>Draft.</b> The loser of each round picks a card. Cards add up: additions first, then percentages. Two behind? You choose from five.</p><p><b>Curtain.</b> After 28 seconds it closes in from both sides and healing stops.</p><p><b>Fair play.</b> No burst can take more than 60% of your health within half a second. Falling off costs 18 and drops you back in.</p><div class="row" style="margin-top:14px"><button class="main" data-do="${go ? 'helpGo' : 'back'}" autofocus>${go ? 'Start' : 'Back'}</button></div></div>`);
+}
+function settings() {
+  show(`<div class="wrap narrow"><h2>Settings</h2><div class="set panel"><label for="vol">Sound</label><span class="row"><input id="vol" type="range" min="0" max="1" step="0.05" value="${save.sound}" data-ch="volume"><button data-do="mute">${save.mute ? 'Unmute' : 'Mute'}</button></span><label for="sh">Screen shake</label><input id="sh" type="checkbox" data-ch="shake" ${save.shake ? 'checked' : ''}><label for="fl">Bright flashes</label><input id="fl" type="checkbox" data-ch="flash" ${save.flash ? 'checked' : ''}></div>
+  <h3>Keys</h3><div class="stack">${['mouse', 'keysL', 'keysR'].map(d => `<div class="panel"><b>${inp.DEVICES[d]}</b><div class="row" style="margin-top:8px">${Object.entries(inp.keysOf(d)).map(([a, c]) => `<button data-do="bind" data-v="${d}:${a}" style="padding:6px 11px;font-size:14px">${inp.ACTIONS[a]}: ${inp.keyName(c)}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="row" style="margin-top:16px"><button class="main" data-do="back" autofocus>Back</button><button data-do="resetKeys">Reset keys</button><button data-do="wipe">Erase progress</button></div></div>`);
+}
+let filter = 'all';
+function cards() {
+  backTo = home; const seen = Object.keys(save.cards).length;
+  show(`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Card collection</h2><button data-do="home">Back</button></div><p class="dim">You have drafted ${seen} of ${CARDS.length}. Every card is available from the start.</p><div class="row" style="margin:12px 0">${['all', 'shots', 'defence', 'movement', 'arena'].map(k => `<button class="${k === filter ? 'on' : ''}" data-do="filter" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><div class="grid">${CARDS.filter(c => filter === 'all' || c.kind === filter).map(c => { const r = save.cards[c.id]; return cardHtml(c.id, { tag: 'div', small: true, unseen: !r, foot: `<span class="dim" style="font-size:12.500px">${r ? `Drafted ${r[0]} times, won ${r[1]} matches` : 'Not drafted yet'}</span>` }); }).join('')}</div></div>`);
+}
+const lab = { side: 0, b: [[], []], level: 3 };
+function labScreen(keep) {
+  const y = keep ? screen.scrollTop : 0; backTo = home; if (save.lab) Object.assign(lab, save.lab);
+  show(`<div class="wrap"><div class="row" style="justify-content:space-between"><h2>Card lab</h2><button data-do="home">Back</button></div><p class="dim">Give both sides any cards and try the combination. Nothing here counts toward your record.</p><div class="builds">${[0, 1].map(i => `<div class="panel" style="border-color:${lab.side === i ? TEAM[i] : 'var(--line)'}"><div class="row" style="justify-content:space-between"><b style="color:${TEAM[i]}">${i ? 'Opponent' : 'You'}</b><span class="row"><button data-do="labSide" data-v="${i}" class="${lab.side === i ? 'on' : ''}" style="padding:6px 12px">Add here</button><button data-do="labClear" data-v="${i}" style="padding:6px 12px">Clear</button></span></div>${chips(lab.b[i])}</div>`).join('')}</div><div class="row" style="margin:14px 0">${[1, 2, 3, 4, 5].map(l => `<button class="${lab.level === l ? 'on' : ''}" data-do="labLevel" data-v="${l}">${LEVELS[l].name}</button>`).join('')}<button class="main" data-do="labGo">Try it</button></div><div class="grid">${CARDS.map(c => cardHtml(c.id, { small: true, attrs: `data-do="labAdd" data-v="${c.id}"` })).join('')}</div></div>`);
+  screen.scrollTop = y;
+}
+
+// ------------------------------------------------------------ a match
+// cfg: { kind: ladder|quick|two|lab, dev:[device|null,...], level, style, names, looks, target, start, opening, rival }
+function begin(cfg, resume) {
+  const seed = resume ? resume.seed : (Math.random() * 2 ** 31) | 0;
+  G = { ...cfg, cfg, seed, m: createMatch({ seed, target: cfg.target, start: cfg.start, opening: cfg.opening }) };
+  if (resume) { Object.assign(G.m, { builds: resume.builds, score: resume.score, round: resume.round, picks: resume.picks, bag: resume.bag.map(id => ARENA[id]) }); G.m.rng = makeRng(seed + resume.round * 97 + resume.picks.length); }
+  G.rng = makeRng(seed ^ 991); G.bots = cfg.dev.map(d => (d ? null : makeBot(cfg.level, G.rng))); setLooks(cfg.looks);
+  if (!save.help && cfg.dev[0]) { hide(); hud.hidden = true; mode = 'menu'; help(true); return; }
+  next();
+}
+const me = (kind, extra) => ({ kind, dev: [save.quick.device, null], names: ['You', extra.names1], looks: [{ mask: 'plain', color: TEAM[0] }, extra.look], opening: RULES.opening, start: [[], []], target: save.target, ...extra });
+function keep() { if (G.kind === 'lab') return; const m = G.m; save.going = m.over ? null : { cfg: G.cfg, seed: G.seed, builds: m.builds, score: m.score, round: m.round, picks: m.picks, bag: m.bag.map(a => a.id) }; store(); }
+function next() {
+  const m = G.m; keep();
+  if (m.picks.length) return draft(m.picks[0]);
+  hide(); inp.clearHeld(); inp.resetAim(); resetDraw();
+  G.arena = nextArena(m); G.st = createRound({ arena: G.arena, builds: m.builds, seed: G.seed + m.round * 131, swap: swapped(m) });
+  G.st.players.forEach((p, i) => { p.bot = !G.dev[i] || (G.dev[0] && G.dev[1]); }); G.bots.forEach(b => b && resetBot(b));
+  G.wait = 1.5; G.after = 0; G.freeze = 0; mode = 'intro'; drawHud(); snd.play('card');
+}
+function drawHud() {
+  const m = G.m; hud.hidden = false;
+  hud.innerHTML = `<div class="top">${[0, 1].map(i => `${i ? `<div class="score">${m.score[0]} – ${m.score[1]}<small>first to ${m.target}</small></div>` : ''}<div class="side${i}" style="--c:${G.looks[i].color}"><div class="who"><span>${esc(G.names[i])}</span><span class="hp"></span></div><div class="bar"><b></b><i></i></div>${chips(m.builds[i])}</div>`).join('')}</div>`;
+  G.bars = [0, 1].map(i => ({ i: hud.querySelector(`.side${i} i`), b: hud.querySelector(`.side${i} b`), t: hud.querySelector(`.side${i} .hp`), v: -1 })); tickHud();
+}
+function tickHud() { G.st.players.forEach((p, i) => { const b = G.bars[i], v = Math.ceil(p.hp); if (v === b.v) return; b.v = v; const s = `scaleX(${Math.max(0, p.hp / p.maxHp)})`; b.i.style.transform = b.b.style.transform = s; b.t.textContent = v; }); }
+
+function tick() {      // one 60th of a second
+  if (mode === 'intro') { G.wait -= DT; if (G.wait <= 0) { mode = 'fight'; snd.play('go'); } return; }
+  if (mode === 'after') { G.after -= DT; if (G.after <= 0) endRound(); return; }
+  if (mode !== 'fight') return;
+  if (G.freeze > 0) { G.freeze--; return; }
+  const st = G.st; st.ev.length = 0;
+  step(st, [0, 1].map(i => (G.bots[i] ? botThink(G.bots[i], st, i) : inp.read(G.dev[i], st, i))));
+  for (const e of st.ev) { snd.play(e.k, e); if (e.k === 'hit' && e.n > 30) G.freeze = 2; if (e.k === 'caught') G.freeze = 3; }
+  effects(st.ev); tickHud();
+  if (st.over) { mode = 'after'; G.after = 1.5; snd.play('clap', { n: 45 }); }
+}
+function endRound() {
+  const m = G.m, w = G.st.winner; roundDone(m, w, { arena: G.arena.id, t: G.st.t });
+  if (w < 0) toast('Dead even. Play it again.');
+  if (m.over) return finish();
+  next();
+}
+function draft(who) {
+  mode = 'draft'; const m = G.m, bot = G.bots[who], offer = offerFor(m, who); G.offer = offer; G.sel = 0; G.who = who; snd.play('card');
+  const first = m.round === 0, both = `<div class="builds">${[0, 1].map(i => `<div class="panel"><b style="color:${G.looks[i].color}">${esc(G.names[i])}</b> <span class="dim">${m.score[i]} won</span>${m.builds[i].length ? chips(m.builds[i]) : '<p class="dim">No cards yet</p>'}</div>`).join('')}</div>`;
+  if (bot) {
+    const id = choose(offer, m.builds[who], m.builds[1 - who], G.rng, LEVELS[G.level].draft, G.style); G.botPick = id;
+    show(`<div class="wrap" style="text-align:center"><h2>${esc(G.names[who])} drafts ${CARD[id].name}</h2><p class="dim" style="margin:0 auto">${first ? 'Opening card' : 'Chosen from ' + offer.length}</p><div class="cards">${cardHtml(id, { tag: 'div', build: m.builds[who] })}</div><button class="main" data-do="botOk" autofocus>Fight</button></div>`, true); return;
+  }
+  const human2 = G.dev[0] && G.dev[1];
+  show(`<div class="wrap" style="text-align:center"><h2 style="color:${G.looks[who].color}">${human2 ? esc(G.names[who]) + ', pick' : 'Pick'} ${first ? 'your opening card' : 'an upgrade'}</h2><p class="dim" style="margin:0 auto">${first ? 'After this, only the loser of a round drafts.' : `Score ${m.score[0]}–${m.score[1]}. ${offer.length > RULES.offer ? 'You are behind, so you get an extra choice. ' : ''}`}Click a card or press 1–${offer.length}.</p><div class="cards">${offer.map((id, i) => cardHtml(id, { key: i + 1, build: m.builds[who], attrs: `data-do="take" data-v="${i}"` })).join('')}</div>${both}</div>`, true);
+  G.ready = performance.now() + 250;
+}
+function take(i) {
+  if (mode !== 'draft' || !G.offer || performance.now() < (G.ready || 0)) return; const m = G.m, id = G.bots[G.who] ? G.botPick : G.offer[i]; if (!id) return;
+  pick(m, G.who, id); m.picks.shift(); if (!G.bots[G.who] && G.kind !== 'lab') { const r = save.cards[id] ||= [0, 0]; r[0]++; }
+  G.offer = null; snd.play('pick'); next();
+}
+function finish() {
+  mode = 'end'; const m = G.m, w = m.winner, human2 = G.dev[0] && G.dev[1], won = !human2 && w === 0;
+  if (G.kind !== 'lab') { for (const i of [0, 1]) if (!G.bots[i] && w === i) for (const id of new Set(m.builds[i])) (save.cards[id] ||= [1, 0])[1]++; if (!human2) save.record[won ? 'won' : 'lost']++; if (G.kind === 'ladder' && won && G.rival === save.ladder) save.ladder++; }
+  keep(); snd.play('clap', { n: 110 }); hud.hidden = true;
+  const nextR = G.kind === 'ladder' && won && RIVALS[G.rival + 1];
+  show(`<div class="wrap" style="text-align:center"><h1 style="color:${G.looks[w].color}">${human2 || !won ? esc(G.names[w]) + ' wins' : 'You win'}</h1><p style="margin:0 auto">${m.score[0]}–${m.score[1]} over ${m.round} rounds${G.kind === 'ladder' && won && !nextR ? '. That is the whole ladder.' : ''}</p><div class="builds" style="text-align:left">${[0, 1].map(i => `<div class="panel"><b style="color:${G.looks[i].color}">${esc(G.names[i])}'s build</b>${chips(m.builds[i])}<div class="lines" style="margin-top:8px">${count(m.builds[i]).map(([id, n]) => `<span>${CARD[id].name}${n > 1 ? ' ×' + n : ''}</span>`).join('') || '<span class="dim">No cards</span>'}</div></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:20px">${nextR ? `<button class="main" data-do="rival" data-v="${G.rival + 1}" autofocus>Face ${nextR.name}</button>` : ''}<button class="${nextR ? '' : 'main'}" data-do="again" ${nextR ? '' : 'autofocus'}>Rematch</button><button data-do="leave">${G.kind === 'lab' ? 'Card lab' : G.kind === 'ladder' ? 'Ladder' : 'Menu'}</button></div></div>`, true);
+}
+function pause() {
+  if (!['fight', 'intro', 'after'].includes(mode)) return; G.was = mode; mode = 'paused'; inp.clearHeld(); backTo = pauseScreen; pauseScreen(); snd.sleep();
+}
+function pauseScreen() {
+  show(`<div class="wrap narrow"><h2>Paused</h2><div class="builds">${[0, 1].map(i => `<div class="panel"><b style="color:${G.looks[i].color}">${esc(G.names[i])}</b>${count(G.m.builds[i]).map(([id, n]) => { const l = cardLines(CARD[id]); return `<p style="font-size:14px"><b>${CARD[id].name}${n > 1 ? ' ×' + n : ''}</b> <span class="dim">${[CARD[id].text, ...l.good, ...l.bad].filter(Boolean).join(', ')}</span></p>`; }).join('') || '<p class="dim">No cards yet</p>'}</div>`).join('')}</div><div class="row" style="margin-top:18px"><button class="main" data-do="unpause" autofocus>Resume</button><button data-do="help">How to play</button><button data-do="settings">Settings</button><button data-do="mute">${save.mute ? 'Unmute' : 'Mute'}</button><button data-do="quit">Leave duel</button></div><p class="dim" style="font-size:14px">Leaving keeps the match as it stood before this round.</p></div>`, true);
+}
+let binding = null;
+const acts = {
+  home, ladder, quick, two, cards, help: () => help(), settings, back: () => backTo(),
+  resume: () => begin(save.going.cfg, save.going),
+  rival: v => { const i = +v, r = RIVALS[i]; begin(me('ladder', { rival: i, level: r.level, style: r.style, names1: r.name, look: { mask: r.mask, color: r.color }, start: [[], r.start.slice()], target: RULES.target })); },
+  level: v => { save.quick.level = +v; store(); quick(); },
+  startQuick: () => { const l = save.quick.level; begin(me('quick', { level: l, style: 'combos', names1: LEVELS[l].name, look: { mask: BOT_LOOK[l - 1], color: TEAM[1] } })); },
+  startTwo: () => { if (save.two[0] === save.two[1]) return toast('Each player needs different controls.'); begin({ kind: 'two', dev: save.two.slice(), level: 3, style: 'combos', names: ['Red', 'Blue'], looks: [{ mask: 'plain', color: TEAM[0] }, { mask: 'moon', color: TEAM[1] }], opening: RULES.opening, start: [[], []], target: save.target }); },
+  quickDevice: v => { save.quick.device = v; store(); }, target: v => { save.target = +v; store(); }, dev: (v, el) => { save.two[+el.dataset.v] = v; store(); two(); },
+  volume: v => { save.sound = +v; snd.level(); store(); }, shake: v => { save.shake = v; store(); }, flash: v => { save.flash = v; store(); },
+  mute: (v, b) => { save.mute = !save.mute; snd.level(); store(); b.textContent = save.mute ? 'Unmute' : 'Mute'; },
+  bind: (v, b) => { binding = v.split(':'); b.textContent = 'Press a key…'; b.classList.add('on'); }, resetKeys: () => { save.keys = {}; store(); settings(); },
+  wipe: (v, b) => { if (b.dataset.sure) { wipe(); toast('Progress erased.'); home(); } else { b.dataset.sure = 1; b.textContent = 'Erase everything? Click again'; } },
+  filter: v => { filter = v; cards(); }, helpGo: () => { save.help = true; store(); next(); },
+  take: v => take(+v), botOk: () => take(0), again: () => begin(G.cfg), leave: () => (G.kind === 'lab' ? (G = null, mode = 'menu', labScreen()) : G.kind === 'ladder' ? (G = null, mode = 'menu', ladder()) : home()),
+  unpause: () => { mode = G.was; hide(); snd.wake(); last = 0; }, quit: () => (G.kind === 'lab' ? acts.leave() : home()),
+  lab: () => labScreen(), labSide: v => { lab.side = +v; labSave(); }, labClear: v => { lab.b[+v] = []; labSave(); }, labLevel: v => { lab.level = +v; labSave(); },
+  labAdd: v => { const b = lab.b[lab.side]; if (b.length >= 14) return toast('14 cards is the limit here.'); if (b.filter(x => x === v).length >= CARD[v].max) return toast(`${CARD[v].max} copies at most.`); b.push(v); labSave(); toast(`${CARD[v].name} added`); },
+  labGo: () => begin(me('lab', { level: lab.level, style: 'combos', names1: LEVELS[lab.level].name, look: { mask: BOT_LOOK[lab.level - 1], color: TEAM[1] }, start: [lab.b[0].slice(), lab.b[1].slice()], opening: 0, target: 3 })),
+};
+function labSave() { save.lab = { side: lab.side, b: lab.b, level: lab.level }; store(); labScreen(true); }
+
+inp.setKeyHandler(e => {
+  snd.wake();
+  if (binding) { if (e.code !== 'Escape') { const [d, a] = binding; save.keys[d] = { ...(save.keys[d] || {}), [a]: e.code }; store(); } binding = null; settings(); return true; }
+  if (e.repeat) return false;
+  if (e.code === 'KeyM' && mode !== 'draft') { save.mute = !save.mute; snd.level(); store(); toast(save.mute ? 'Muted' : 'Sound on'); return true; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'paused') acts.unpause(); else if (mode === 'menu' && screen.className) (G ? home : backTo)(); else pause(); return true; }
+  if (mode === 'draft' && G.offer) { const n = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (n && !G.bots[G.who]) { take(+n[2] - 1); return true; } if (!G.bots[G.who]) { const d = G.dev[G.who], k = d.startsWith('pad') ? null : inp.keysOf(d); if (e.code === 'ArrowLeft' || (k && e.code === k.left)) return sel(-1); if (e.code === 'ArrowRight' || (k && e.code === k.right)) return sel(1); if (k && k.fire && e.code === k.fire) { take(G.sel); return true; } } }
+  return false;
+});
+function sel(d) { const c = [...screen.querySelectorAll('.card')]; G.sel = (G.sel + d + c.length) % c.length; c[G.sel].focus({ preventScroll: true }); c.forEach((x, i) => x.classList.toggle('sel', i === G.sel)); return true; }
+function padUi() { for (const { n, k } of inp.padMenu()) { snd.wake(); if (k === 'start') mode === 'paused' ? acts.unpause() : pause(); else if (mode === 'draft' && G.offer) { if (G.bots[G.who]) { if (k === 'ok') take(0); } else { const d = G.dev[G.who]; if (d.startsWith('pad') && +d.slice(3) !== n) continue; k === 'ok' ? take(G.sel) : sel(k === 'left' ? -1 : 1); } } else if (screen.className) { const b = [...screen.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement); if (k === 'ok') document.activeElement?.click?.(); else if (b.length) b[(i + (k === 'left' ? -1 : 1) + b.length) % b.length].focus(); } } }
+
+// ------------------------------------------------------------ the clock: rules at 60 a second, drawing at most once per step
+let last = 0, acc = 0, idleT = 0;
+function frame(now) {
+  if (document.hidden) { requestAnimationFrame(frame); return; }
+  const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; padUi();
+  if (mode === 'lost') { requestAnimationFrame(frame); return; }
+  if (G && G.st && mode !== 'paused' && mode !== 'menu') {
+    acc += dt; let n = 0; while (acc >= DT - 0.001 && n < 5) { acc -= DT; n++; tick(); } if (n === 5) acc = 0;
+    if (n && G && G.st && mode !== 'menu') paint(n * DT);
+  } else if (mode !== 'paused' && now - idleT > 100) { idleT = now; drawIdle(idleArena, 0.1); }
+  requestAnimationFrame(frame);
+}
+function paint(dt) {
+  const st = G.st, x = {};
+  if (mode === 'intro') { x.banner = G.wait > 0.45 ? G.arena.name : 'Duel!'; x.sub = G.wait > 0.45 ? G.arena.note : ''; }
+  if (mode === 'after') { const w = st.winner; x.banner = w < 0 ? 'Dead even' : `${G.names[w]} ${G.names[w] === 'You' ? 'take' : 'takes'} the round`; }
+  draw(st, mode === 'after' ? dt * 0.5 : dt, x);
+}
+addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.sleep(); } last = 0; });
+addEventListener('blur', () => { if (G && G.dev && !testing) pause(); });
+let lostFrom = null, testing = false;
+inp.attach($('#view'));
+initDraw($('#view'), () => { lostFrom = mode; if (['fight', 'intro', 'after'].includes(mode)) { pause(); lostFrom = 'paused'; } mode = 'lost'; toast('The picture was lost. Getting it back…'); }, () => { mode = lostFrom || 'menu'; toast('Picture restored.'); });
+home(); requestAnimationFrame(frame);
+
+// Test hook: lets a script play or skip through a duel without drawing.
+window.__duel = { get G() { return G; }, get mode() { return mode; }, acts, take, save, begin, setTesting(v) { testing = v; },
+  auto(level = 4) { G.bots = G.bots.map(b => b || makeBot(level, G.rng)); },
+  skip(max = 7200) { let n = 0; while (n++ < max && ['intro', 'fight', 'after'].includes(mode)) { G.freeze = 0; tick(); } return mode; } };
