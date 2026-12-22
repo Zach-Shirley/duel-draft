@@ -1,0 +1,30 @@
+a level-2 player beats  1. Pim              86.7% of 30 matches
+a level-2 player beats  2. Dorrit           96.7% of 30 matches
+a level-2 player beats  3. Old Bram         56.7% of 30 matches
+a level-2 player beats  4. Vesper           50.0% of 30 matches
+a level-2 player beats  5. The Usher        26.7% of 30 matches
+a level-2 player beats  6. Marrow            6.7% of 30 matches
+a level-2 player beats  7. Fennel            3.3% of 30 matches
+a level-2 player beats  8. Baroness Quill    3.3% of 30 matches
+a level-2 player beats  9. Jester Null       3.3% of 30 matches
+a level-2 player beats 10. The Director      0.0% of 30 matches
+a level-3 player beats  1. Pim             100.0% of 30 matches
+a level-3 player beats  2. Dorrit           96.7% of 30 matches
+a level-3 player beats  3. Old Bram         86.7% of 30 matches
+a level-3 player beats  4. Vesper           83.3% of 30 matches
+a level-3 player beats  5. The Usher        80.0% of 30 matches
+a level-3 player beats  6. Marrow           13.3% of 30 matches
+a level-3 player beats  7. Fennel           23.3% of 30 matches
+a level-3 player beats  8. Baroness Quill   20.0% of 30 matches
+a level-3 player beats  9. Jester Null       6.7% of 30 matches
+a level-3 player beats 10. The Director      3.3% of 30 matches
+a level-4 player beats  1. Pim             100.0% of 30 matches
+a level-4 player beats  2. Dorrit          100.0% of 30 matches
+a level-4 player beats  3. Old Bram        100.0% of 30 matches
+a level-4 player beats  4. Vesper           90.0% of 30 matches
+a level-4 player beats  5. The Usher        86.7% of 30 matches
+a level-4 player beats  6. Marrow           76.7% of 30 matches
+a level-4 player beats  7. Fennel           46.7% of 30 matches
+a level-4 player beats  8. Baroness Quill   26.7% of 30 matches
+a level-4 player beats  9. Jester Null      33.3% of 30 matches
+a level-4 player beats 10. The Director      0.0% of 30 matches
