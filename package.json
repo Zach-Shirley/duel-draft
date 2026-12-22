@@ -1,0 +1,8 @@
+{ "name": "duel-draft", "version": "1.0.0", "private": true, "type": "module",
+  "description": "A one-against-one platform duel where the loser of each round drafts an upgrade.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/",
+    "lab": "node tools/run.mjs lab",
+    "matches": "node tools/run.mjs matches",
+    "ladder": "node tools/run.mjs levels" } }
