@@ -40,7 +40,7 @@ export function createRound({ arena, builds, seed = 1, swap = false }) {
     for (let c = 0; c < s.crates; c++) for (let k = 0; k < 2; k++)
       st.solids.push(mk({ x: x + dir * (70 + c * 52) - 24, y: y + 24 - 48 * (k + 1), w: 48, h: 48, hp: 50, crate: true }));
     for (let c = 0; c < s.turret; c++)
-      st.turrets.push({ owner: i, x: x - dir * (34 + c * 34), y: y - 34, hp: 45, maxHp: 45, cd: 1.6 + c * 0.7 });
+      st.turrets.push({ owner: i, x: x - dir * (34 + c * 34), y: y - 34, hp: 60, maxHp: 60, cd: 1.6 + c * 0.7 });
   }
   st.wind = Math.max(-3, Math.min(3, st.wind));
   return st;
@@ -117,7 +117,7 @@ function hurtScenery(st, r, dmg, by) {
 // ---------------------------------------------------------------- bodies
 // Shared by the real players and by the bots when they imagine a move.
 export function moveBody(st, p, mx, jump, down, dt) {
-  const S = p.S, slow = p.slowT > 0 ? 0.7 : 1;
+  const S = p.S, slow = p.slowT > 0 ? 0.6 : 1;
   const boost = S.cornered && p.hp < p.maxHp * 0.4 ? 1 + 0.18 * S.cornered / 0.5 : 1;
   const top = S.speed * slow * boost;
   const pressed = jump && !p.held;
@@ -189,7 +189,7 @@ function act(st, p, inp) {
     st.ev.push({ k: 'land', i: p.i, x: p.x, y: p.y + p.hh, slam: p.slamming });
     if (p.slamming) {
       const d = Math.hypot(foe.x - p.x, foe.y - p.y);
-      if (d < 125 && S.slam) { hurt(st, foe, 24 * S.slam, p, 'slam'); push(foe, p.x, p.y, 420); }
+      if (d < 125 && S.slam) { hurt(st, foe, 30 * S.slam, p, 'slam'); push(foe, p.x, p.y, 420); }
       p.lockT = Math.max(p.lockT, 0.12);
     }
     p.slamming = false;
@@ -208,7 +208,7 @@ function act(st, p, inp) {
   p.flash = Math.max(0, p.flash - DT);
   p.groundT = p.on ? p.groundT + DT : 0;
   if (p.burnT > 0) { p.burnT -= DT; hurt(st, p, p.burnRate * DT, st.players[p.burnFrom], 'burn'); }
-  if (st.hot && p.groundT > 1) hurt(st, p, 7 * st.hot * DT * (S.hot ? 0.5 : 1), null, 'burn');
+  if (st.hot && p.groundT > 1) hurt(st, p, 7 * st.hot * DT * (S.hot ? 0.33 : 1), null, 'burn');
   if (S.mend && p.hurtT > 2.5) heal(st, p, S.mend * DT);
   if (S.bell && p.bell < S.bell) { p.bellT += DT; if (p.bellT > 7) { p.bell++; p.bellT = 0; st.ev.push({ k: 'bellUp', i: p.i, x: p.x, y: p.y }); } }
   if (S.lantern) { p.lanternA += DT * 2.6; p.lanternT -= DT; }
@@ -365,7 +365,7 @@ function runTurrets(st) {
     t.cd = 2.1;
     if (foe.hidden > 0) continue;
     t.a = Math.atan2(foe.y - t.y, foe.x - t.x);
-    const s = spawn(st, t.owner, TURRET_S, t.x, t.y, t.a, 620, 9, 2, 16);
+    const s = spawn(st, t.owner, TURRET_S, t.x, t.y, t.a, 700, 11, 2, 16);
     if (s) s.r = 5;
     st.ev.push({ k: 'turret', x: t.x, y: t.y, a: t.a, i: t.owner });
   }

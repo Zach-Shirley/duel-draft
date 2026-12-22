@@ -1,0 +1,4 @@
+level 2 beats level 1: 72.4% of bare rounds (210), 83.3% of full matches (30)
+level 3 beats level 2: 69.0% of bare rounds (210), 90.0% of full matches (30)
+level 4 beats level 3: 64.3% of bare rounds (210), 86.7% of full matches (30)
+level 5 beats level 4: 75.7% of bare rounds (210), 73.3% of full matches (30)

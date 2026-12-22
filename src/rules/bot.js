@@ -122,7 +122,7 @@ export function botThink(b, st, me) {
     if (b.errT <= 0) { b.err = rng.gauss() * L.sigma; b.errT = 0.25 + rng() * 0.35; }
     let sol = solve(st, p, S, ex, ey, see.vx * L.lead, see.on ? 0 : see.vy * 0.5 * L.lead);
     let miss = tryPath(st, p, S, sol, ex, ey, see.vx * L.lead);
-    const reach = 24 + S.shotSize + S.explode * 0.55 + (S.homing ? 30 : 0) + (S.count > 1 ? 18 : 0);
+    const reach = 24 + S.shotSize + (S.homing ? 30 : 0) + (S.count > 1 ? 18 : 0);
     if (miss > reach && L.tricks) for (let k = 0; k < L.tricks; k++) {
       const a = S.bounce || S.shotGrav > 1.4 || S.explode ? rng() * 6.283 : sol + (rng() - 0.5) * 0.9;
       const m = tryPath(st, p, S, a, ex, ey, see.vx * L.lead);
@@ -245,6 +245,8 @@ function tryPath(st, p, S, a, ex, ey, evx) {
       if (ox > hit.x - 5 && ox < hit.x + hit.w + 5) { vy = -vy; y += 2 * vy * h; } else { vx = -vx; x += 2 * vx * h; }
       continue;
     }
+    // a burst only counts where the shot really ends
+    if (S.explode) best = Math.min(best, Math.max(0, d - S.explode * 0.6));
     return hit.maxHp && best > 60 ? 1e4 + 1 : best;
   }
   return best;
