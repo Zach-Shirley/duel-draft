@@ -1,0 +1,26 @@
+// Contact sheets for judging the art side by side. Usage: PLAYWRIGHT=... node tests/sheet.mjs [shots|fighters|cards|all] [url]. Muted, one browser.
+import { createRequire } from 'node:module'; import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
+const what = process.argv[2] || 'all', url = process.argv[3] || 'http://localhost:4178/'; fs.mkdirSync('sheets', { recursive: true });
+const br = await chromium.launch({ args: ['--mute-audio'] });
+const page = async (w, h) => { const pg = await br.newPage({ viewport: { width: w, height: h } }); pg.on('pageerror', e => console.log('ERR', e.message)); await pg.goto(url); await pg.waitForTimeout(300); await pg.evaluate(() => { __duel.setTesting(true); __duel.save.mute = true; __duel.acts.pauseIdle?.(); }); return pg; };
+const put = async (pg, name, type = 'png') => { const data = await pg.evaluate(t => window.__sheet.toDataURL('image/' + t, 0.9), type); fs.writeFileSync(`sheets/${name}.${type === 'png' ? 'png' : 'jpg'}`, Buffer.from(data.split(',')[1], 'base64')); console.log('sheets/' + name); };
+try {
+  const pg = await page(1280, 720);
+  if (what === 'shots' || what === 'all') {
+    await pg.evaluate(async () => {
+      const A = await import(new URL('src/page/shots.js', location.href)), F = await import(new URL('src/page/fx.js', location.href)), { CARDS, CARD, buildStats } = await import(new URL('src/rules/cards.js', location.href)), { ARENA } = await import(new URL('src/rules/arenas.js', location.href)), E = await import(new URL('src/rules/engine.js', location.href));
+      const one = CARDS.filter(c => c.kind === 'shots').map(c => [c.name, [c.id]]), M = [['No cards', []], ...one, ['Rubber x3', ['rubber_rounds', 'rubber_rounds', 'rubber_rounds']], ['Heavy x3', ['heavy_slug', 'heavy_slug', 'heavy_slug']], ['Slow Burn x3', ['slow_burn', 'slow_burn', 'slow_burn']], ['Keg x2', ['powder_keg', 'powder_keg']], ['Cannonball + Burn + Rubber', ['cannonball', 'slow_burn', 'rubber_rounds', 'rubber_rounds']], ['Snow + Cold + Splinter', ['snowball', 'cold_snap', 'splinter']], ['Hound + Firecracker + Leech', ['bloodhound', 'firecracker', 'blood_price']], ['Mortar + Keg + Burn', ['mortar', 'powder_keg', 'slow_burn']], ['Dead Level + Long View + One Good', ['dead_level', 'long_view', 'one_good_shot']], ['Corkscrew + Stage Door', ['corkscrew', 'stage_door']], ['Everything', ['cannonball', 'rubber_rounds', 'trick_angle', 'slow_burn', 'firecracker', 'splinter', 'stage_door', 'bloodhound', 'blood_price']]];
+      const cols = 6, cw = 330, ch = 190, rows = Math.ceil(M.length / cols), o = window.__sheet = document.createElement('canvas'); o.width = cols * cw; o.height = rows * ch; const c = o.getContext('2d'); c.fillStyle = '#1c0a11'; c.fillRect(0, 0, o.width, o.height);
+      M.forEach(([name, ids], i) => {
+        F.clearFx(); const st = E.createRound({ arena: { id: 'x', solids: [], spawns: [[150, 300], [1240, 300]] }, builds: [ids, []] }), S = st.players[0].S; A.register(S, ids); const idle = { mx: 0, aim: 0 };
+        const fire = () => { st.players[0].y = 300; st.players[0].x = 150; }; for (let k = 0; k < (S.patient ? 75 : 10); k++) { fire(); E.step(st, [idle, idle]); }
+        const col = i % 2 ? '#5ec8ff' : '#ff7a5c', x = (i % cols) * cw, y = ((i / cols) | 0) * ch, t = document.createElement('canvas'); t.width = 400; t.height = 300; const tc = t.getContext('2d');
+        for (let k = 0; k < 15; k++) { fire(); st.ev.length = 0; E.step(st, [{ ...idle, fire: k === 0, aim: -0.08 }, idle]); for (const e of st.ev) if (e.k === 'shot') A.muzzle(e, col, st.players[0]); F.moveFx(1 / 60); tc.globalCompositeOperation = 'lighter'; for (const s of st.shots) A.drawTrail(tc, s, st.t, col, st.players[0], st.shots.length); tc.globalCompositeOperation = 'source-over'; }
+        c.save(); c.beginPath(); c.rect(x + 3, y + 3, cw - 6, ch - 6); c.clip(); c.fillStyle = '#34131f'; c.fillRect(x, y, cw, ch); const f = st.shots.filter(s => s.vx > 0), fx = f.length ? f.reduce((a, s) => a + s.x, 0) / f.length : 250, z = 1.5; c.translate(x + cw * 0.64, y + ch * 0.46); c.scale(z, z); c.translate(-fx, -(f.length ? f.reduce((a, s) => a + s.y, 0) / f.length : 300));
+        c.globalCompositeOperation = 'lighter'; for (const s of st.shots) A.drawTrail(c, s, st.t, col, st.players[0], st.shots.length); c.globalCompositeOperation = 'source-over'; F.drawFx(c, false); for (const s of st.shots) A.drawShot(c, s, st.t, col); F.drawFx(c, true); c.restore();
+        c.fillStyle = '#fbeee2'; c.font = '600 17px system-ui'; c.textAlign = 'left'; c.fillText(name, x + 14, y + ch - 14);
+      }); F.clearFx();
+    }); await put(pg, 'shots');
+  }
+} finally { await br.close(); }

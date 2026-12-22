@@ -8,7 +8,7 @@ import { save, store, wipe } from './save.js';
 import { icon } from './icons.js';
 import * as snd from './sound.js';
 import * as inp from './input.js';
-import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, drawMask, toWorld, TEAM } from './draw.js';
+import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, setBuilds, drawMask, toWorld, TEAM } from './draw.js';
 import { RIVALS, BOT_LOOK } from './rivals.js';
 import { touchOnly, upright, initTouch, showTouch, clearTouch, fillScreen, leaveFull } from './touch.js';
 
@@ -114,7 +114,7 @@ function next() {
   if (m.picks.length) return draft(m.picks[0]);
   hide(); inp.clearHeld(); inp.resetAim(); resetDraw();
   G.arena = nextArena(m); G.st = createRound({ arena: G.arena, builds: m.builds, seed: G.seed + m.round * 131, swap: swapped(m) });
-  G.st.players.forEach((p, i) => { p.bot = !G.dev[i] || (G.dev[0] && G.dev[1]); }); G.bots.forEach(b => b && resetBot(b));
+  setBuilds(G.st, m.builds); G.st.players.forEach((p, i) => { p.bot = !G.dev[i] || (G.dev[0] && G.dev[1]); }); G.bots.forEach(b => b && resetBot(b));
   G.wait = 1.5; G.after = 0; G.freeze = 0; mode = 'intro'; drawHud(); snd.play('card');
 }
 function drawHud() {
@@ -132,7 +132,7 @@ function tick() {      // one 60th of a second
   const st = G.st; st.ev.length = 0;
   step(st, [0, 1].map(i => (G.bots[i] ? botThink(G.bots[i], st, i) : inp.read(G.dev[i], st, i))));
   for (const e of st.ev) { snd.play(e.k, e); if (e.k === 'hit') G.freeze = Math.max(G.freeze, e.n > 55 ? 5 : e.n > 30 ? 3 : 1); if (e.k === 'caught') G.freeze = 4; }
-  effects(st.ev); tickHud();
+  effects(st.ev, st); tickHud();
   if (st.over) { mode = 'after'; G.after = 1.5; snd.play('clap', { n: 45 }); }
 }
 function endRound() {

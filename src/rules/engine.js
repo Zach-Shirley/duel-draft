@@ -10,6 +10,10 @@ export const CURTAIN_START = 28, CURTAIN_TIME = 14;
 // Fairness rule: within any 0.45 s, one player can lose at most 60% of their maximum health.
 export const BURST_WINDOW = 0.45, BURST_CAP = 0.6;
 const FALL_DAMAGE = 18, MAX_SHOTS = 70;
+// A shot is as big as it hits: size grows with the 0.4th power of damage. The page draws exactly this radius.
+export const MAX_R = 30, bulk = k => Math.pow(Math.max(0.1, k), 0.4);
+export const shotRadius = (S, dmg = S.dmg, k = 1) => Math.max(3, Math.min(MAX_R, S.shotSize * k * bulk(dmg / 26)));
+const heavier = (s, k) => { s.dmg *= k; s.base *= bulk(k); s.r = Math.min(MAX_R, s.r * bulk(k)); };
 
 export function createRound({ arena, builds, seed = 1, swap = false }) {
   const rng = makeRng(seed);
@@ -325,13 +329,14 @@ function fire(st, p) {
   for (let c = 1; c <= S.rear; c++) volley(st, p, p.x, p.y - 4, p.aim + Math.PI + (c - 1) * 0.3, mul * 0.6, 0);
   for (let c = 1; c <= S.copycat; c++) st.queue.push({ t: 0.5 * c, i: p.i, x: p.x, y: p.y - 4, a: p.aim, mul: mul * 0.45 });
   if (S.recoil) { p.vx -= Math.cos(p.aim) * 230 * S.recoil; p.vy -= Math.sin(p.aim) * 190 * S.recoil; if (p.vy < -60) p.on = null; }
-  st.ev.push({ k: 'shot', i: p.i, x: p.x + Math.cos(p.aim) * 26, y: p.y - 4 + Math.sin(p.aim) * 26, a: p.aim, big: S.dmg * mul > 45 });
+  st.ev.push({ k: 'shot', i: p.i, x: p.x + Math.cos(p.aim) * 26, y: p.y - 4 + Math.sin(p.aim) * 26, a: p.aim, big: S.dmg * mul > 45, S, mul });
 }
 function volley(st, p, x, y, a, mul, gen) {
   const S = p.S, fan = Math.min(0.09 + S.spread * 0.25, 1.4 / S.count);
   for (let k = 0; k < S.count; k++) {
     const off = (k - (S.count - 1) / 2) * fan + (st.rng() - 0.5) * 2 * S.spread * 0.6;
-    spawn(st, p.i, S, x, y, a + off, S.shotSpeed, S.dmg * mul, gen, 26);
+    const s = spawn(st, p.i, S, x, y, a + off, S.shotSpeed, S.dmg * mul, gen, 26);
+    if (s) { s.echo = gen === 1; s.mul = mul; }
   }
 }
 function spawn(st, owner, S, x, y, a, v, dmg, gen, lead = 0) {
@@ -339,8 +344,8 @@ function spawn(st, owner, S, x, y, a, v, dmg, gen, lead = 0) {
   if (mine >= MAX_SHOTS) return null;
   const c = Math.cos(a), sn = Math.sin(a);
   const s = {
-    id: st.nextId++, owner, S, x, y, vx: c * v, vy: sn * v, r: gen ? Math.max(3, S.shotSize * 0.7) : S.shotSize, dmg, gen, age: 0,
-    life: 2.1 * S.range, bounce: S.bounce, phase: S.phase, bounced: 0, inside: null, back: 0, stuck: false, far: 0, ignore: -1, ignoreT: 0, x0: x, y0: y, wv: 0, dead: false,
+    id: st.nextId++, owner, S, x, y, vx: c * v, vy: sn * v, r: shotRadius(S, dmg, gen ? 0.7 : 1), base: shotRadius(S, dmg, gen ? 0.7 : 1), dmg, gen, age: 0,
+    life: 2.1 * S.range, bounce: S.bounce, phase: S.phase, bounced: 0, inside: null, back: 0, stuck: false, far: 0, ignore: -1, ignoreT: 0, x0: x, y0: y, wv: 0, dead: false, echo: false, shard: false, mul: 1, parried: 0,
   };
   if (lead) stepShot(st, s, c * lead, sn * lead);     // muzzle offset still respects walls
   if (!s.dead) st.shots.push(s);
@@ -353,8 +358,8 @@ function runQueue(st) {
     st.queue.splice(i, 1);
     if (q.bag) {
       const s = spawn(st, q.i, st.players[q.i].S, q.x, -30, Math.PI / 2, 500, 21, 2);
-      if (s) { s.bag = true; s.r = 15; s.life = 3; s.bounce = s.phase = 0; }
-    } else { volley(st, st.players[q.i], q.x, q.y, q.a, q.mul, 1); st.ev.push({ k: 'echo', i: q.i, x: q.x, y: q.y, a: q.a }); }
+      if (s) { s.bag = true; s.r = s.base = 15; s.life = 3; s.bounce = s.phase = 0; }
+    } else { volley(st, st.players[q.i], q.x, q.y, q.a, q.mul, 1); st.ev.push({ k: 'echo', i: q.i, x: q.x, y: q.y, a: q.a, S: st.players[q.i].S }); }
   }
 }
 const TURRET_S = { ...buildStats([]), shotGrav: 0 };
@@ -367,7 +372,7 @@ function runTurrets(st) {
     if (foe.hidden > 0) continue;
     t.a = Math.atan2(foe.y - t.y, foe.x - t.x);
     const s = spawn(st, t.owner, TURRET_S, t.x, t.y, t.a, 700, 11, 2, 16);
-    if (s) s.r = 5;
+    if (s) { s.r = s.base = 5; s.dart = true; }
     st.ev.push({ k: 'turret', x: t.x, y: t.y, a: t.a, i: t.owner });
   }
 }
@@ -400,7 +405,7 @@ function moveShots(st) {
         s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
       }
     }
-    if (S.grow && !s.bag) s.r = Math.min(26, (s.gen ? 0.7 : 1) * S.shotSize * (1 + Math.min(1, s.far / GROW_FAR) * 1.3));
+    if (S.grow && !s.bag) s.r = Math.min(MAX_R, s.base * (1 + Math.min(1, s.far / GROW_FAR) * 1.3));
     let mx = s.vx * DT * drag, my = s.vy * DT * drag;
     if (S.weave && !s.bag) {
       const v = Math.hypot(s.vx, s.vy) || 1, w = Math.sin(s.age * 16) * 22 * Math.min(2, S.weave), dw = w - s.wv; s.wv = w;
@@ -437,16 +442,16 @@ function stepShot(st, s, mx, my) {
       else if (Math.abs(mx) > Math.abs(my)) ax = mx > 0 ? -1 : 1; else ay = my > 0 ? -1 : 1;
       break;
     }
-    if (!hitR) { s.inside = null; continue; }
+    if (!hitR) { if (s.inside) st.ev.push({ k: 'phaseOut', x: s.x, y: s.y, a: Math.atan2(my, mx), r: s.r, i: s.owner }); s.inside = null; continue; }
     if (s.inside === hitR) continue;
     if (hitR !== EDGE) hurtScenery(st, hitR, s.dmg * (s.S.brittle ? 1.5 : 1), s.owner);
-    if (s.phase > 0 && hitR !== EDGE && !s.bag) { s.phase--; s.inside = hitR; st.ev.push({ k: 'phase', x: s.x, y: s.y }); continue; }
+    if (s.phase > 0 && hitR !== EDGE && !s.bag) { s.phase--; s.inside = hitR; st.ev.push({ k: 'phase', x: s.x, y: s.y, a: Math.atan2(my, mx), nx: ax, ny: ay, r: s.r, i: s.owner }); continue; }
     s.x = px; s.y = py;
     if (s.bounce > 0 && !(s.S.mine && !s.gen)) {
-      s.bounce--; s.bounced++; s.dmg *= 1 + s.S.bank; s.ignore = -1;
+      s.bounce--; s.bounced++; if (s.S.bank) heavier(s, 1 + s.S.bank); s.ignore = -1; s.squash = st.t; s.sa = ax ? 0 : 1;
       if (ax) { s.vx = Math.abs(s.vx) * ax; mx = Math.abs(mx) * ax; } else { s.vy = Math.abs(s.vy) * ay * 0.96; my = Math.abs(my) * ay; }
       s.life = Math.max(s.life, s.age + 0.7);
-      st.ev.push({ k: 'bounce', x: s.x, y: s.y });
+      st.ev.push({ k: 'bounce', x: s.x, y: s.y, nx: ax, ny: ay, r: s.r, i: s.owner, S: s.S, n: s.bounced });
       continue;
     }
     s.nx = ax; s.ny = ay;
@@ -464,20 +469,21 @@ function endShot(st, s, tired) {
   if (S.mine && !s.gen && !tired) {
     let n = 0, oldest = null; for (const o of st.shots) if (o.stuck && o.owner === s.owner) { n++; oldest = oldest || o; }
     if (n >= 5 && oldest) oldest.life = 0;
-    s.stuck = true; s.life = 3 + S.mine; s.age = 0; s.vx = s.vy = 0; return;
+    s.stuck = true; s.life = 3 + S.mine; s.age = 0; s.vx = s.vy = 0; st.ev.push({ k: 'stick', x: s.x, y: s.y, nx: s.nx, ny: s.ny, i: s.owner }); return;
   }
   s.dead = true;
   if (S.split && !s.gen && !tired) {
     const base = Math.atan2(s.ny || -0.3, s.nx || 0), k = S.split * 2 + 1;
-    for (let i = 0; i < k; i++) spawn(st, s.owner, S, s.x + (s.nx || 0) * 3, s.y + (s.ny || 0) * 3, base + (i - (k - 1) / 2) * (2.2 / k) , 640, s.dmg * 0.4, 1);
+    for (let i = 0; i < k; i++) (spawn(st, s.owner, S, s.x + (s.nx || 0) * 3, s.y + (s.ny || 0) * 3, base + (i - (k - 1) / 2) * (2.2 / k) , 640, s.dmg * 0.4, 1) || {}).shard = true;
+    st.ev.push({ k: 'split', x: s.x, y: s.y, nx: s.nx, ny: s.ny, r: s.r, i: s.owner });
   }
   if (S.explode) blast(st, s, S.explode * (s.gen ? 0.55 : 1), s.dmg * 0.65, -1);
-  else st.ev.push({ k: 'puff', x: s.x, y: s.y, i: s.owner });
+  else st.ev.push({ k: 'puff', x: s.x, y: s.y, i: s.owner, nx: s.nx || 0, ny: s.ny || 0, r: s.r, tired, a: Math.atan2(s.vy, s.vx), S });
 }
 
 function blast(st, s, R, dmg, skip) {
   st.blasts.push({ x: s.x, y: s.y, r: R, t: 0.25, i: s.owner });
-  st.ev.push({ k: 'boom', x: s.x, y: s.y, r: R, i: s.owner });
+  st.ev.push({ k: 'boom', x: s.x, y: s.y, r: R, i: s.owner, S: s.S, nx: s.nx || 0, ny: s.ny || 0 });
   for (const p of st.players) {
     if (p.i === skip) continue;
     const dx = Math.max(0, Math.abs(p.x - s.x) - p.hw), dy = Math.max(0, Math.abs(p.y - s.y) - p.hh), d = Math.hypot(dx, dy);
@@ -505,8 +511,8 @@ function tryParry(st, s, p) {
   if (Math.hypot(p.x - s.x, p.y - s.y) > p.hh + 20 + s.r) return false;
   catchParry(st, p);
   const v = Math.max(500, s.stuck ? 900 : Math.hypot(s.vx, s.vy)) * (1 + p.S.riposte * 0.4);
-  s.owner = p.i; s.dmg *= 1 + p.S.riposte; s.vx = Math.cos(p.aim) * Math.min(v, 2100); s.vy = Math.sin(p.aim) * Math.min(v, 2100);
-  s.age = s.far = 0; s.life = 2.1 * Math.max(0.6, s.S.range); s.back = 0; s.stuck = false; s.inside = null; s.ignore = -1; s.ignoreT = 0; s.gen = Math.max(1, s.gen); s.wv = 0; s.x0 = s.x; s.y0 = s.y; s.parried = 1;
+  s.owner = p.i; heavier(s, 1 + p.S.riposte); s.vx = Math.cos(p.aim) * Math.min(v, 2100); s.vy = Math.sin(p.aim) * Math.min(v, 2100);
+  s.age = s.far = 0; s.life = 2.1 * Math.max(0.6, s.S.range); s.back = 0; s.stuck = false; s.inside = null; s.ignore = -1; s.ignoreT = 0; s.gen = Math.max(1, s.gen); s.wv = 0; s.x0 = s.x; s.y0 = s.y; s.parried = 1; st.ev.push({ k: 'return', i: p.i, x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), r: s.r, strong: p.S.riposte > 0 });
   return true;
 }
 
@@ -540,7 +546,7 @@ function strike(st, s, foe) {
   own.stats.hits++;
   const v = Math.hypot(s.vx, s.vy) || 1, kb = Math.min(700, (70 + d * 3.2) * S.knock) * (S.hook && !base ? -0.9 : 1);
   foe.vx += s.vx / v * kb; foe.vy += s.vy / v * kb * 0.6 - 40; if (foe.vy < -60) foe.on = null;
-  st.ev.push({ k: 'hit', i: foe.i, x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), n: d });
+  st.ev.push({ k: 'hit', i: foe.i, x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), n: d, r: s.r, S: base ? null : S, by: s.owner });
   if (!base && n > 0) {
     if (S.leech) heal(st, own, n * S.leech);
     if (S.chill) foe.slowT = Math.max(foe.slowT, 1.8 * S.chill);

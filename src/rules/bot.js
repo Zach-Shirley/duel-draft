@@ -2,7 +2,7 @@
 // and only things a person can see: positions, shots in flight, health, cooldown lights and both builds.
 // They never read the other side's inputs. They use the same input object a person does.
 import { W, H } from './arenas.js';
-import { DT, SHOT_G, moveBody } from './engine.js';
+import { DT, SHOT_G, moveBody, shotRadius } from './engine.js';
 import { CARD } from './cards.js';
 import { RATING } from './ratings.js';
 
@@ -122,7 +122,7 @@ export function botThink(b, st, me) {
     if (b.errT <= 0) { b.err = rng.gauss() * L.sigma; b.errT = 0.25 + rng() * 0.35; }
     let sol = solve(st, p, S, ex, ey, see.vx * L.lead, see.on ? 0 : see.vy * 0.5 * L.lead);
     let miss = tryPath(st, p, S, sol, ex, ey, see.vx * L.lead);
-    const reach = 24 + S.shotSize + (S.homing ? 30 : 0) + (S.count > 1 ? 18 : 0);
+    const reach = 24 + shotRadius(S) + (S.homing ? 30 : 0) + (S.count > 1 ? 18 : 0);
     if (miss > reach && L.tricks) for (let k = 0; k < L.tricks; k++) {
       const a = S.bounce || S.shotGrav > 1.4 || S.explode ? rng() * 6.283 : sol + (rng() - 0.5) * 0.9;
       const m = tryPath(st, p, S, a, ex, ey, see.vx * L.lead);

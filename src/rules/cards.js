@@ -4,7 +4,7 @@
 
 export const BASE = {
   hp: 100, speed: 330, accel: 1, jump: 740, airJumps: 1, size: 1, fall: 1,
-  dmg: 26, shotSpeed: 950, shotGrav: 1, shotSize: 6, ammo: 4, reload: 1.35, fireGap: 0.27,
+  dmg: 26, shotSpeed: 950, shotGrav: 1, shotSize: 7.5, ammo: 4, reload: 1.35, fireGap: 0.27,
   count: 1, spread: 0.012, knock: 1, range: 1,
   parryCd: 2.6, parryWin: 0.2,
   // effects: zero means "does not have it"
@@ -19,7 +19,7 @@ export const BASE = {
 
 export const LIMITS = {
   hp: [40, 380], speed: [190, 640], accel: [0.2, 2], jump: [600, 1050], airJumps: [0, 6], size: [0.55, 1.7],
-  dmg: [3, 170], shotSpeed: [380, 2100], shotGrav: [0, 5], shotSize: [3, 26], ammo: [1, 24], reload: [0.35, 4],
+  dmg: [3, 170], shotSpeed: [380, 2100], shotGrav: [0, 5], shotSize: [3, 30], ammo: [1, 24], reload: [0.35, 4],
   fireGap: [0.08, 1.2], count: [1, 10], spread: [0, 0.6], knock: [0.2, 6], range: [0.22, 2],
   parryCd: [0.9, 6], parryWin: [0.1, 0.45], bounce: [0, 12], phase: [0, 6], explode: [0, 170], split: [0, 3], homing: [0, 4],
   leech: [0, 0.6], firm: [0, 0.6], barbs: [0, 0.7], lantern: [0, 4], copycat: [0, 3], sandbag: [0, 3], rear: [0, 3], turret: [0, 3],

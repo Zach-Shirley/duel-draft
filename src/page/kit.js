@@ -1,0 +1,23 @@
+// Small drawing helpers and cached sprites shared by shots, fighters, stages and card pictures.
+export const TAU = Math.PI * 2;
+export const INK = '#1a0710';
+export const canvas = (w, h) => { const o = document.createElement('canvas'); o.width = Math.max(1, Math.round(w)); o.height = Math.max(1, Math.round(h)); return o; };
+export const rand = (a, b) => a + Math.random() * (b - a);
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); };
+export const disc = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
+export const poly = (c, p) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+export const mix = (a, b, k) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+export const alpha = (h, a) => h + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0');
+export function grad(c, x0, y0, x1, y1, ...stops) { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
+export function ball(c, x, y, r, ...stops) { const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
+export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+// Sprites are painted once and reused. Everything here is dropped if the browser loses its pictures.
+const store = new Map();
+export const forget = () => store.clear();
+export function sprite(key, w, h, paint) { let o = store.get(key); if (!o) { if (store.size > 420) store.clear(); o = canvas(w, h); paint(o.getContext('2d'), w, h); store.set(key, o); } return o; }
+export const orb = color => sprite('orb' + color, 96, 96, c => { const g = c.createRadialGradient(48, 48, 1, 48, 48, 48); g.addColorStop(0, color); g.addColorStop(0.22, alpha(color, 0.55)); g.addColorStop(0.55, alpha(color, 0.16)); g.addColorStop(1, alpha(color, 0)); c.fillStyle = g; c.fillRect(0, 0, 96, 96); });
+export const puff = color => sprite('puff' + color, 96, 96, c => { const r = rng(9); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = 48 + Math.cos(a) * 17 * r(), y = 48 + Math.sin(a) * 17 * r(), R = 18 + r() * 12, g = c.createRadialGradient(x, y - 4, 1, x, y, R); g.addColorStop(0, alpha(color, 0.5)); g.addColorStop(0.6, alpha(color, 0.22)); g.addColorStop(1, alpha(color, 0)); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } });
+export const glow = (c, color, x, y, r, a = 1) => { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(orb(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = g; };
