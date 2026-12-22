@@ -8,5 +8,5 @@ case $kind in
   levels) for pair in "2 3" "4 5"; do for l in $pair; do LEVEL=$l node tools/run.mjs levels ${N:-210} $salt > lv$l.txt & done; wait; done; cat lv*.txt | grep level > "$root/results/$tag-levels.txt";;
   builds) for k in 0 1 2; do PART=$k/3 node tools/run.mjs builds ${N:-120} $salt > b$k.txt & done; wait; cat b*.txt | grep 'n=' | sort -rn > "$root/results/$tag-builds.txt";;
   ladder) for l in 2 3 4; do LEVEL=$l node tools/run.mjs ladder ${N:-30} $salt > ld$l.txt & done; wait; cat ld*.txt | grep beats > "$root/results/$tag-ladder.txt";;
-  matches) node tools/run.mjs matches ${N:-160} $salt > "$root/results/$tag-matches.txt";;
+  matches) for t in 3 5 7; do TARGET=$t node tools/run.mjs matches ${N:-160} $salt > m$t.txt & done; wait; for t in 3 5 7; do echo "== first to $t"; cat m$t.txt; done > "$root/results/$tag-matches.txt";;
 esac

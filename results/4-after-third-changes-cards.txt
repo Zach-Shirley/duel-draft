@@ -1,0 +1,128 @@
+rounds 3600, average 13.2 s, longest 39.9 s, reached curtain 4.9%, draws 0, never ended 0, from 90% health to down in under 1 s: 0.6%, most shots at once 66
+  1 cards each: 14.7 s, sudden downs 0.0%, curtain 5.5%
+  2 cards each: 14.1 s, sudden downs 0.0%, curtain 4.5%
+  3 cards each: 13.6 s, sudden downs 0.7%, curtain 5.0%
+  4 cards each: 13.5 s, sudden downs 0.8%, curtain 6.1%
+  5 cards each: 11.8 s, sudden downs 1.0%, curtain 4.9%
+  6 cards each: 11.8 s, sudden downs 1.2%, curtain 3.4%
+arena            rounds  seconds  curtain  falls/round  left-side wins
+main_stage         261    11.4     3.1%      0.06      54.8%
+catwalks           261    12.9     4.2%      0.07      52.1%
+lifts              261    12.3     1.9%      0.14      52.5%
+prop_room          261    13.0     3.1%      0.06      49.4%
+trolley            261    12.6     3.8%      1.03      47.1%
+the_well           261    14.0     8.0%      0.30      52.9%
+rope_bridge        261    13.5     6.5%      0.16      54.0%
+royal_boxes        261    13.5     5.4%      0.20      51.3%
+carousel           252    16.4    11.9%      0.61      44.8%
+backstage          252    13.4     5.2%      0.06      52.8%
+furnace            252    13.8     5.2%      0.01      51.2%
+crows_nest         252    12.1     2.8%      0.08      48.8%
+fly_loft           252    13.7     3.6%      0.06      52.0%
+staircase          252    12.7     4.0%      0.05      45.6%
+
+card win rate with equal random builds (50% is neutral; margin about ±5.3%)
+grapeshot           58.2%  n=337
+bloodhound          57.8%  n=325
+thick_coat          57.1%  n=336
+spring_heels        56.2%  n=315
+stage_door          56.1%  n=337
+cheap_scenery       56.1%  n=296
+splinter            56.0%  n=323
+one_good_shot       55.7%  n=350
+riposte             55.5%  n=346
+dead_level          55.5%  n=321
+big_presence        54.5%  n=343
+early_curtain       54.0%  n=309
+copycat             53.7%  n=335
+understudy          53.3%  n=323
+stand_firm          53.2%  n=284
+watch_lantern       53.1%  n=354
+trick_angle         53.1%  n=326
+mortar              52.6%  n=306
+stitches            52.5%  n=360
+cannonball          52.4%  n=338
+small_target        52.4%  n=338
+quick_hands         52.3%  n=331
+return_ticket       52.2%  n=324
+barbed_cloak        52.1%  n=338
+deep_breath         52.0%  n=323
+rubber_rounds       52.0%  n=300
+slow_burn           51.8%  n=334
+light_feet          51.8%  n=334
+shove_off           51.6%  n=347
+thick_air           51.3%  n=341
+deep_pockets        51.1%  n=356
+glass_bell          50.6%  n=342
+firecracker         50.5%  n=374
+corkscrew           50.3%  n=342
+battering_round     50.3%  n=350
+blood_price         50.1%  n=351
+prop_crates         49.7%  n=348
+moon_set            49.7%  n=338
+first_impression    49.6%  n=347
+stagehand           49.5%  n=327
+finishing_move      49.2%  n=317
+quick_exit          49.1%  n=320
+hot_stage           49.0%  n=302
+long_view           48.6%  n=327
+trapdoor_drop       48.6%  n=313
+cornered            48.5%  n=340
+wall_lizard         48.5%  n=367
+quick_wrist         47.8%  n=345
+heavy_slug          47.8%  n=337
+vanishing_act       47.7%  n=344
+sleeper_mines       47.2%  n=324
+twin_barrel         47.2%  n=337
+powder_keg          46.8%  n=331
+last_word           46.5%  n=342
+switcheroo          46.4%  n=349
+rear_guard          46.2%  n=342
+parasol             45.8%  n=347
+roller_skates       45.7%  n=337
+falling_props       45.4%  n=315
+running_shot        45.4%  n=335
+fish_hook           45.0%  n=378
+sleight_of_hand     45.0%  n=338
+wind_machine        44.6%  n=341
+patient_shot        44.2%  n=326
+hair_trigger        44.1%  n=363
+long_guard          44.0%  n=350
+close_quarters      43.8%  n=315
+snowball            43.4%  n=309
+cold_snap           39.6%  n=328
+
+strongest pairs (sorted by the cautious end of the estimate)
+cornered + deep_pockets                70.8%  beyond the two cards alone 21.2%  n=24
+firecracker + powder_keg               71.4%  beyond the two cards alone 24.1%  n=21
+riposte + rubber_rounds                71.4%  beyond the two cards alone 13.9%  n=21
+big_presence + light_feet              70.0%  beyond the two cards alone 13.7%  n=20
+riposte + thick_air                    70.0%  beyond the two cards alone 13.2%  n=20
+parasol + shove_off                    70.0%  beyond the two cards alone 22.6%  n=20
+big_presence + watch_lantern           70.0%  beyond the two cards alone 12.4%  n=20
+grapeshot + quick_wrist                66.7%  beyond the two cards alone 10.7%  n=24
+splinter + vanishing_act               66.7%  beyond the two cards alone 13.0%  n=24
+prop_crates + riposte                  66.7%  beyond the two cards alone 11.5%  n=21
+barbed_cloak + thick_coat              66.7%  beyond the two cards alone 7.5%  n=21
+blood_price + trick_angle              66.7%  beyond the two cards alone 13.5%  n=21
+last_word + stage_door                 65.0%  beyond the two cards alone 12.4%  n=20
+deep_pockets + vanishing_act           65.0%  beyond the two cards alone 16.2%  n=20
+early_curtain + watch_lantern          65.0%  beyond the two cards alone 7.8%  n=20
+early_curtain + one_good_shot          65.0%  beyond the two cards alone 5.2%  n=20
+riposte + watch_lantern                65.0%  beyond the two cards alone 6.4%  n=20
+first_impression + twin_barrel         61.3%  beyond the two cards alone 14.5%  n=31
+hair_trigger + spring_heels            63.6%  beyond the two cards alone 13.4%  n=22
+first_impression + glass_bell          63.6%  beyond the two cards alone 13.5%  n=22
+
+weakest pairs
+powder_keg + wind_machine              14.3%  n=21
+battering_round + sleight_of_hand      15.0%  n=20
+hair_trigger + last_word               20.0%  n=20
+fish_hook + last_word                  22.7%  n=22
+sleight_of_hand + switcheroo           22.7%  n=22
+cornered + trick_angle                 25.0%  n=20
+rear_guard + wall_lizard               25.0%  n=20
+battering_round + close_quarters       25.0%  n=20
+fish_hook + rear_guard                 25.0%  n=20
+moon_set + parasol                     26.1%  n=23
+(0 s to run)

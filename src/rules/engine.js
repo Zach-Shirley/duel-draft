@@ -145,7 +145,7 @@ export function moveBody(st, p, mx, jump, down, dt) {
   if (down && !p.on) { g *= 1.7; if (S.slam && !p.slamming && p.vy > -200) { p.slamming = true; p.vy = Math.max(p.vy, 900); } }
   p.gliding = S.glide > 0 && jump && p.vy > 0 && !down;
   if (p.dashT <= 0) p.vy += g * dt;
-  const maxFall = p.gliding ? 110 : p.slamming ? 1500 : 950;
+  const maxFall = p.gliding ? 165 : p.slamming ? 1500 : 950;
   if (p.vy > maxFall) p.vy = maxFall;
   if (p.wall && p.vy > 0 && mx === p.wall && !down) { const lim = S.cling ? 0 : 130; if (p.vy > lim) p.vy = lim; }
 
@@ -232,7 +232,7 @@ function act(st, p, inp) {
 
   // reload: after an empty magazine, or after 0.9 s without firing
   if (p.ammo < S.ammo && (p.ammo <= 0 || p.sinceShot > 0.9)) {
-    p.reloadT += DT * (S.cling && p.wall ? 2 : 1);
+    p.reloadT += DT * (S.cling && p.wall ? 2 : 1) * (p.slowT > 0 ? 0.6 : 1);
     if (p.reloadT >= S.reload) { p.ammo = S.ammo; p.reloadT = 0; st.ev.push({ k: 'reload', i: p.i, x: p.x, y: p.y }); }
   } else p.reloadT = 0;
   if (inp.fire && p.gapT <= 0 && p.lockT <= 0 && p.ammo > 0 && p.parryT <= 0) fire(st, p);
