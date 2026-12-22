@@ -34,7 +34,7 @@ export const CARDS = [
   C('heavy_slug', 'Heavy Slug', 'shots', 1, '', { mul: { dmg: 1.45, shotSpeed: 0.9, fireGap: 1.2 } }),
   C('hair_trigger', 'Hair Trigger', 'shots', 1, '', { mul: { fireGap: 0.55, dmg: 0.85 }, add: { spread: 0.05, ammo: 1 } }),
   C('twin_barrel', 'Twin Barrel', 'shots', 2, '', { add: { count: 1, spread: 0.02 }, mul: { dmg: 0.63 } }),
-  C('grapeshot', 'Grapeshot', 'shots', 2, '', { add: { count: 3, spread: 0.1 }, mul: { dmg: 0.4, range: 0.55, reload: 1.22 }, max: 1 }),
+  C('grapeshot', 'Grapeshot', 'shots', 2, '', { add: { count: 3, spread: 0.1 }, mul: { dmg: 0.4, range: 0.55, reload: 1.34 }, max: 1 }),
   C('deep_pockets', 'Deep Pockets', 'shots', 1, '', { add: { ammo: 4 }, mul: { reload: 1.2 } }),
   C('quick_hands', 'Quick Hands', 'shots', 1, '', { add: { ammo: -1 }, mul: { reload: 0.55 } }),
   C('one_good_shot', 'One Good Shot', 'shots', 2, '', { add: { ammo: -2 }, mul: { dmg: 1.6, shotSpeed: 1.15 } }),
