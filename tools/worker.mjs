@@ -19,6 +19,12 @@ const jobs = {
     const q = r.st.players.map(p => p.stats);
     return { w: r.winner, t: r.t, k: r.killTime, c: r.curtain, a: r.st.arena.id, s: r.sideWin, x: r.stuck, f: q[0].falls + q[1].falls, acc: [q[0].hits / (q[0].shots || 1), q[1].hits / (q[1].shots || 1)], par: q[0].parries + q[1].parries, ca: q[0].caught + q[1].caught };
   },
+  // One fixed build against random builds of the same size.
+  versus(i, d) {
+    const b = d.list[i % d.list.length], rng = makeRng(i * 17 + d.salt * 1e6 + 3), k = (i / d.list.length) | 0, me = rng.int(2), foe = randomBuild(rng, b.length);
+    const r = playRound({ arena: ARENAS[(k * 5 + i) % ARENAS.length], builds: me ? [foe, b] : [b, foe], levels: [4, 4], seed: i + 1 + d.salt * 1e6, swap: rng() < 0.5 });
+    return { b: i % d.list.length, w: r.winner === me, t: r.t, k: r.killTime, x: r.stuck };
+  },
   match(i, d) {
     const rng = makeRng(i + 77), styles = d.styles || [rng.pick(STYLES), rng.pick(STYLES)];
     const r = playMatch({ seed: i + 1 + (d.salt || 0) * 1e6, levels: d.levels || [4, 4], styles, target: d.target, start: d.start });

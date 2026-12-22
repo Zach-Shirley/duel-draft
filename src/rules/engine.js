@@ -302,7 +302,7 @@ export function hurt(st, p, n, from, kind) {
   }
   if (p.hp <= 0.001) {
     if (p.understudy > 0) {
-      p.understudy--; p.hp = Math.min(25, p.maxHp); p.safeT = 0.8; p.burnT = 0;
+      p.understudy--; p.hp = Math.min(20, p.maxHp); p.safeT = 0.8; p.burnT = 0;
       st.ev.push({ k: 'understudy', i: p.i, x: p.x, y: p.y });
     } else p.hp = 0;
   }
@@ -542,7 +542,7 @@ function strike(st, s, foe) {
   st.ev.push({ k: 'hit', i: foe.i, x: s.x, y: s.y, a: Math.atan2(s.vy, s.vx), n: d });
   if (!base && n > 0) {
     if (S.leech) heal(st, own, n * S.leech);
-    if (S.chill) foe.slowT = Math.max(foe.slowT, 1.4 * S.chill);
+    if (S.chill) foe.slowT = Math.max(foe.slowT, 1.8 * S.chill);
     if (S.burn) { const left = foe.burnT > 0 ? foe.burnT * foe.burnRate : 0; foe.burnT = 3; foe.burnRate = Math.min(22, (left + n * S.burn) / 3); foe.burnFrom = s.owner; }
     if (S.sandbag && foe.bagT <= 0) { foe.bagT = 0.6; for (let k = 0; k < S.sandbag; k++) st.queue.push({ t: 0.45 + k * 0.25, bag: true, i: s.owner, x: foe.x + (k ? (st.rng() - 0.5) * 160 : 0) }); st.ev.push({ k: 'bagWarn', x: foe.x }); }
     if (S.swap && own.swapT <= 0 && own.hp > 0 && foe.hp > 0) {
