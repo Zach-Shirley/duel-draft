@@ -22,7 +22,7 @@ const solo = () => (touchOnly && !save.quick.device.startsWith('pad') ? 'touch' 
 const byTouch = () => !!G && G.dev.includes('touch');
 
 // ------------------------------------------------------------ screen helpers
-function show(html, clear) { screen.innerHTML = html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+function show(html, clear) { screen.innerHTML = touchOnly ? html.replaceAll(' autofocus', '') : html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
 function hide() { screen.className = ''; screen.innerHTML = ''; }
 function toast(s) { toastEl.textContent = s; toastEl.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = ''; }, 2200); }
 function paintMasks() { screen.querySelectorAll('canvas[data-mask]').forEach(c => { const k = +c.dataset.big || 1; c.width = c.height = 144 * k; const x = c.getContext('2d'); x.translate(72 * k, 82 * k); drawMask(x, c.dataset.mask, c.dataset.color, +c.dataset.face || 1, 40 * k); }); }
