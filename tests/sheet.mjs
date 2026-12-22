@@ -23,4 +23,16 @@ try {
       }); F.clearFx();
     }); await put(pg, 'shots');
   }
+  if (what === 'fighters' || what === 'all') {
+    await pg.evaluate(async () => {
+      const u = p => new URL(p, location.href), A = await import(u('src/page/shots.js')), Q = await import(u('src/page/fighters.js')), F = await import(u('src/page/fx.js')), { CARDS } = await import(u('src/rules/cards.js')), E = await import(u('src/rules/engine.js'));
+      const M = [['No cards', []], ...CARDS.filter(c => c.kind !== 'shots').map(c => [c.name, [c.id]]), ['Fortress', ['big_presence', 'big_presence', 'thick_coat', 'thick_coat', 'barbed_cloak', 'stitches', 'stand_firm']], ['Skater', ['roller_skates', 'light_feet', 'running_shot', 'small_target', 'parasol']], ['Parry master', ['quick_wrist', 'riposte', 'riposte', 'long_guard', 'sleight_of_hand', 'glass_bell', 'watch_lantern']], ['Cannon', ['cannonball', 'heavy_slug', 'heavy_slug', 'one_good_shot', 'last_word', 'patient_shot']], ['Shotgun', ['grapeshot', 'close_quarters', 'fish_hook', 'slow_burn', 'deep_pockets']], ['Gadgets', ['twin_barrel', 'long_view', 'cold_snap', 'stage_door', 'blood_price', 'hair_trigger', 'deep_pockets', 'deep_pockets']], ['Bounce', ['rubber_rounds', 'rubber_rounds', 'trick_angle', 'splinter', 'twin_barrel', 'firecracker']]];
+      const cols = 8, cw = 240, ch = 270, rows = Math.ceil(M.length / cols), o = window.__sheet = document.createElement('canvas'); o.width = cols * cw; o.height = rows * ch; const c = o.getContext('2d'); c.fillStyle = '#1c0a11'; c.fillRect(0, 0, o.width, o.height);
+      M.forEach(([name, ids], i) => {
+        F.clearFx(); Q.resetFighters(); const st = E.createRound({ arena: { id: 'x', solids: [{ x: 0, y: 400, w: 1280, h: 40 }], spawns: [[300, 376], [1200, 376]] }, builds: [ids, []] }), p = st.players[0]; p.ids = ids; A.register(p.S, ids); const looks = [{ mask: ['plain', 'cat', 'moon', 'fox', 'owl', 'ram', 'bird', 'jester', 'crown', 'bone'][i % 10], color: i % 2 ? '#5ec8ff' : '#ff7a5c' }, {}];
+        const t = document.createElement('canvas').getContext('2d'); for (let k = 0; k < 60; k++) { E.step(st, [{ mx: 0, aim: -0.12, parry: k === 54 && /Riposte|Long Guard|Quick Wrist/.test(name) }, { mx: 0, aim: 3 }]); Q.duelist(t, p, 0, st.t, looks); }
+        const x = (i % cols) * cw, y = ((i / cols) | 0) * ch; c.save(); c.beginPath(); c.rect(x + 3, y + 3, cw - 6, ch - 6); c.clip(); c.fillStyle = '#4a1f2c'; c.fillRect(x, y, cw, ch); c.fillStyle = '#7a3a36'; c.fillRect(x, y + 222, cw, 60); c.translate(x + cw * 0.46, y + 222); c.scale(2.1, 2.1); c.translate(-p.x, -400); Q.duelist(c, p, 0, st.t, looks); c.restore(); c.fillStyle = '#fbeee2'; c.font = '600 17px system-ui'; c.fillText(name, x + 14, y + ch - 14);
+      });
+    }); await put(pg, 'fighters');
+  }
 } finally { await br.close(); }

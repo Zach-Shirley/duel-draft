@@ -5,8 +5,8 @@ import { THEMES, FAR, PAD, paintFar, paintNear, paintCrowd, slab } from './scene
 import { INK, rr, rand, glow, forget } from './kit.js';
 import { add, spray, ring, juice, pops, bump, clearFx, moveFx, drawFx, drawPops } from './fx.js';
 import { register, drawTrail, drawShot, muzzle, impact, wallHit, bounceFx, passFx, splitFx, burst, VIOLET } from './shots.js';
-import { duelist, drawMask, resetFighters } from './fighters.js';
-export { drawMask };
+import { duelist, drawMask, figure, knockout, resetFighters } from './fighters.js';
+export { drawMask, figure };
 let cv, cx, far = null, near = null, crowd = null, backId = '', scale = 1, theme = THEMES.main_stage;
 const cam = { x: W / 2, y: H / 2, z: 1, fresh: true }; const motes = Array.from({ length: 34 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: Math.random() }));
 export const toWorld = (mx, my) => [cam.x + (mx - W / 2) / cam.z, cam.y + (my - H / 2) / cam.z];
@@ -75,7 +75,7 @@ export function effects(ev, st) {
       case 'understudy': spray(26, e.x, e.y, 380, { k: 'star', t: 0.7, r: 7, c: '#fff', n: 4 }); ring(e.x, e.y, 120, '#fff', 0.5, 9); pops.push({ x: e.x, y: e.y - 50, s: 'Understudy!', t: 1.1 }); break;
       case 'shove': ring(e.x, e.y, e.r, '#fff', 0.28, 12); ring(e.x, e.y, e.r * 0.8, col, 0.36, 6); spray(14, e.x, e.y, 520, { k: 'line', t: 0.25, r: 4, c: '#fff' }); bump(3); break;
       case 'fall': spray(12, e.x, H - 6, 420, { k: 'dust', t: 0.6, r: 9, c: '#cbb4ad', g: 300 }, -1.57, 1); break;
-      case 'down': spray(34, e.x, e.y, 620, { k: 'line', t: 0.8, r: 6, c: col, g: 500 }); spray(16, e.x, e.y, 340, { k: 'chip', t: 1.2, r: 8, c: col, g: 700, s: 12 }); bump(16, 1); for (const h of [-1, 1]) add({ k: 'half', x: e.x, y: e.y - 24, vx: h * rand(120, 240), vy: rand(-440, -320), t: 2.2, r: 17, c: h > 0 ? col : '#f5e9de', h, g: 900, s: h * 6 }); ring(e.x, e.y, 190, '#fff', 0.5, 12); ring(e.x, e.y, 130, col, 0.6, 8); add({ k: 'star', x: e.x, y: e.y, t: 0.26, r: 110, c: '#fff', n: 10 }); break;
+      case 'down': knockout(st.players[e.i], looks[e.i], Math.sign(e.x - st.players[1 - e.i].x) || 1); spray(34, e.x, e.y, 620, { k: 'line', t: 0.8, r: 6, c: col, g: 500 }); spray(16, e.x, e.y, 340, { k: 'chip', t: 1.2, r: 8, c: col, g: 700, s: 12 }); bump(16, 1); for (const h of [-1, 1]) add({ k: 'half', x: e.x, y: e.y - 24, vx: h * rand(120, 240), vy: rand(-440, -320), t: 2.2, r: 17, c: h > 0 ? col : '#f5e9de', h, g: 900, s: h * 6 }); ring(e.x, e.y, 190, '#fff', 0.5, 12); ring(e.x, e.y, 130, col, 0.6, 8); add({ k: 'star', x: e.x, y: e.y, t: 0.26, r: 110, c: '#fff', n: 10 }); break;
       case 'hurt': if (e.n >= 1) { const old = pops.find(q => q.who === e.i && q.t > 0.52); if (old) { old.sum += e.n; old.s = String(Math.round(old.sum)); old.big = old.sum > 35; old.t = 0.7; } else pops.push({ who: e.i, sum: e.n, x: e.x + rand(-10, 10), y: e.y - 14, s: String(Math.round(e.n)), t: 0.7, big: e.n > 35 }); } break;   // hits that land together share one number
     }
   }

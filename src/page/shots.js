@@ -200,5 +200,6 @@ export function burst(e, col) {
   add({ k: 'glow', x: e.x, y: e.y, t: 0.28, r: R * 1.6, c: mid }); add({ k: 'glow', x: e.x, y: e.y, t: 0.16, r: R * 1.1, c: core }); add({ k: 'star', x: e.x, y: e.y, t: 0.15, r: R * 0.75, c: core, n: 9, a: rand(0, 1) });
   add({ k: 'ring', x: e.x, y: e.y, r: R, c: '#fff', t: 0.3, w: 7 + 5 * k, from: 0.35 }); add({ k: 'ring', x: e.x, y: e.y, r: R, c: col, t: 0.42, w: 5, from: 0.6 });
   spray(8 + 9 * k, e.x, e.y, R * 6.5, { k: 'line', t: 0.34, r: 5, c: ice ? '#e0f6ff' : '#ffc46a', g: 500 }); spray(5 + 5 * k, e.x, e.y, R * 2.4, { k: ice ? 'tri' : 'ember', t: 0.8, r: ice ? 7 : 5.5, c: ice ? '#cfeeff' : FIRE, g: ice ? 800 : 160, s: 12 });
+  for (let i = 0; i < 6 + 4 * k; i++) { const a = rand(0, TAU), d = rand(R * 0.1, R * 0.6); add({ k: 'fire', x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: Math.cos(a) * R, vy: Math.sin(a) * R - 30, t: rand(0.25, 0.5), r: R * rand(0.3, 0.5), c: i % 3 ? mid : core, o: 1, drag: 0.05 }); }
   for (let i = 0; i < 5 + 4 * k; i++) { const a = rand(0, TAU), d = rand(0, R * 0.55); add({ k: 'smoke', x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 - 40, t: rand(0.6, 1.1), r: R * rand(0.2, 0.36), c: i % 3 ? '#4a3034' : ice ? '#9fc6da' : '#a6482a', o: 0.75, drag: 0.2 }); }
 }
