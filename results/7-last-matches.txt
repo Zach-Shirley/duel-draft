@@ -1,0 +1,48 @@
+== first to 3
+matches 160, rounds per match 4.4, fighting time per match 1.0 min (longest 2.0), round 14.1 s, longest round 35.8 s
+winner of round 1 wins the match: 63.7%
+someone led by 2+: 63.7% of matches; the trailing player came back to win 8.8%
+someone led by 3+: 13.1% of matches; the trailing player came back to win 0.0%
+went to the deciding round: 52.5%, shut-outs 13.1%
+the player with more cards wins the round: 61.3%
+  drafting style shots     wins 65.5% of 29
+  drafting style random    wins 39.3% of 56
+  drafting style defence   wins 46.2% of 39
+  drafting style combos    wins 47.5% of 40
+  drafting style arena     wins 63.0% of 27
+  drafting style movement  wins 46.4% of 28
+  drafting style strong    wins 53.8% of 39
+first seat wins 52.5%, draws 0, never ended 0, sudden downs 0.0%
+(70 s to run)
+== first to 5
+matches 160, rounds per match 8.1, fighting time per match 1.8 min (longest 3.4), round 13.6 s, longest round 38.5 s
+winner of round 1 wins the match: 55.6%
+someone led by 2+: 85.0% of matches; the trailing player came back to win 27.2%
+someone led by 3+: 34.4% of matches; the trailing player came back to win 12.7%
+went to the deciding round: 45.0%, shut-outs 1.9%
+the player with more cards wins the round: 61.4%
+  drafting style shots     wins 58.6% of 29
+  drafting style random    wins 33.9% of 56
+  drafting style defence   wins 48.7% of 39
+  drafting style combos    wins 45.0% of 40
+  drafting style arena     wins 59.3% of 27
+  drafting style movement  wins 50.0% of 28
+  drafting style strong    wins 66.7% of 39
+first seat wins 50.6%, draws 0, never ended 0, sudden downs 0.1%
+(120 s to run)
+== first to 7
+matches 160, rounds per match 11.9, fighting time per match 2.6 min (longest 4.8), round 13.4 s, longest round 43.0 s
+winner of round 1 wins the match: 51.9%
+someone led by 2+: 98.1% of matches; the trailing player came back to win 35.7%
+someone led by 3+: 56.3% of matches; the trailing player came back to win 18.9%
+went to the deciding round: 32.5%, shut-outs 0.0%
+the player with more cards wins the round: 59.8%
+  drafting style shots     wins 58.6% of 29
+  drafting style random    wins 35.7% of 56
+  drafting style defence   wins 53.8% of 39
+  drafting style combos    wins 52.5% of 40
+  drafting style arena     wins 48.1% of 27
+  drafting style movement  wins 53.6% of 28
+  drafting style strong    wins 56.4% of 39
+first seat wins 45.6%, draws 0, never ended 0, sudden downs 0.3%
+(228 s to run)

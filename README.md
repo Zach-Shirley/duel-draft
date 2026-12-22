@@ -4,7 +4,7 @@ A one-against-one platform duel for the browser. Fight a short round with pistol
 
 **Play:** https://zach-shirley.github.io/duel-draft/
 
-**Status:** playable. Desktop with a mouse and keyboard, or gamepads. Touch is not supported, and the game says so on phones.
+**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads. Touch is not supported, and the game says so on phones. Balance is measured with computer players only: every card wins between 41% and 60%, and every themed build between 35% and 64%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
 
 ## What is in it
 
