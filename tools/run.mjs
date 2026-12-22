@@ -42,6 +42,10 @@ if (what === 'lab' || what === 'lab-report') {
   if (process.env.RATE) fs.writeFileSync(new URL('../src/rules/ratings.js', import.meta.url), '// Measured by "node tools/run.mjs lab": points above or below an even win rate. Bots draft with these.\nexport const RATING = {\n' + rows.map(r => `  ${r.id}: ${((r.win - 0.5) * 50).toFixed(1)},`).join('\n') + '\n};\n');
   if (process.env.JSON_OUT) fs.writeFileSync(process.env.JSON_OUT, JSON.stringify(rows));
 }
+if (what === 'ladder') {
+  const { RIVALS } = await import('../src/page/rivals.js'); const only = process.env.LEVEL ? [+process.env.LEVEL] : [2, 3, 4];
+  for (const l of only) for (const [i, v] of RIVALS.entries()) { const M = await pool('match', +countArg || 40, { salt: salt + i, levels: [l, v.level], styles: ['combos', v.style], start: [[], v.start] }); say(`a level-${l} player beats ${String(i + 1).padStart(2)}. ${v.name.padEnd(15)} ${pc(M.filter(x => x.winner === 0).length / M.length).padStart(6)} of ${M.length} matches`); }
+}
 if (what === 'matches') {
   const M = await pool('match', +countArg || 300, { salt, target: +process.env.TARGET || undefined }); const all = M.flatMap(m => m.rounds);
   say(`matches ${M.length}, rounds per match ${avg(M.map(m => m.rounds.length)).toFixed(1)}, fighting time per match ${(avg(M.map(m => m.time)) / 60).toFixed(1)} min (longest ${(Math.max(...M.map(m => m.time)) / 60).toFixed(1)}), round ${avg(all.map(r => r.t)).toFixed(1)} s, longest round ${Math.max(...all.map(r => r.t)).toFixed(1)} s`);

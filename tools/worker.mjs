@@ -21,7 +21,7 @@ const jobs = {
   },
   match(i, d) {
     const rng = makeRng(i + 77), styles = d.styles || [rng.pick(STYLES), rng.pick(STYLES)];
-    const r = playMatch({ seed: i + 1 + (d.salt || 0) * 1e6, levels: d.levels || [4, 4], styles, target: d.target });
+    const r = playMatch({ seed: i + 1 + (d.salt || 0) * 1e6, levels: d.levels || [4, 4], styles, target: d.target, start: d.start });
     return { ...r, styles };
   },
 };

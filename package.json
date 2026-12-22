@@ -5,4 +5,5 @@
     "test": "node --test --test-concurrency=3 \"tests/*.test.mjs\"",
     "lab": "node tools/run.mjs lab",
     "matches": "node tools/run.mjs matches",
-    "ladder": "node tools/run.mjs levels" } }
+    "levels": "node tools/run.mjs levels",
+    "ladder": "node tools/run.mjs ladder" } }
