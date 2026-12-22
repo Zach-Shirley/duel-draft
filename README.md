@@ -57,11 +57,11 @@ bash tools/measure.sh my-tag cards   # a 3,600-round measurement from a frozen c
 - `src/page/` draws it, plays sound, reads input and saves.
 - `tools/` runs simulated matches. Bots see the duel 0.19 to 0.42 seconds late, depending on level, and never read inputs.
 
-Balance history and results: [BALANCE.md](BALANCE.md).
+Raw balance results are in `results/`.
 
 ## Tested, and not
 
-RESULTS_HERE
+Balance work is still in progress: one full measurement is done and card numbers and bot levels are being tuned. Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, Safari and Firefox, the sound by ear, and how hard it feels to a person.
 
 ## Credits
 

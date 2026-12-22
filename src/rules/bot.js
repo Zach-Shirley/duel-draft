@@ -8,11 +8,11 @@ import { RATING } from './ratings.js';
 
 export const LEVELS = [
   null,
-  { name: 'Rookie', delay: 0.42, sigma: 0.17, think: 0.3, dodge: 0.2, parry: 0.12, parryErr: 0.09, lead: 0.2, pace: 0.55, tricks: 0, noise: 5, turn: 5, draft: 0.2 },
-  { name: 'Regular', delay: 0.34, sigma: 0.105, think: 0.22, dodge: 0.45, parry: 0.28, parryErr: 0.065, lead: 0.5, pace: 0.3, tricks: 0, noise: 3, turn: 7, draft: 0.45 },
-  { name: 'Veteran', delay: 0.27, sigma: 0.07, think: 0.16, dodge: 0.7, parry: 0.42, parryErr: 0.045, lead: 0.75, pace: 0.15, tricks: 4, noise: 2, turn: 10, draft: 0.65 },
+  { name: 'Rookie', delay: 0.46, sigma: 0.24, think: 0.36, dodge: 0.1, parry: 0.05, parryErr: 0.1, lead: 0.1, pace: 0.9, tricks: 0, noise: 8, turn: 4, draft: 0.2 },
+  { name: 'Regular', delay: 0.36, sigma: 0.135, think: 0.24, dodge: 0.4, parry: 0.2, parryErr: 0.07, lead: 0.45, pace: 0.42, tricks: 0, noise: 4, turn: 7, draft: 0.45 },
+  { name: 'Veteran', delay: 0.28, sigma: 0.08, think: 0.16, dodge: 0.7, parry: 0.38, parryErr: 0.05, lead: 0.75, pace: 0.18, tricks: 4, noise: 2.2, turn: 10, draft: 0.65 },
   { name: 'Expert', delay: 0.225, sigma: 0.045, think: 0.12, dodge: 0.9, parry: 0.56, parryErr: 0.032, lead: 0.9, pace: 0.07, tricks: 8, noise: 1.2, turn: 13, draft: 0.85 },
-  { name: 'Master', delay: 0.185, sigma: 0.026, think: 0.09, dodge: 1, parry: 0.7, parryErr: 0.022, lead: 1, pace: 0.02, tricks: 12, noise: 0.7, turn: 17, draft: 1 },
+  { name: 'Master', delay: 0.18, sigma: 0.02, think: 0.08, dodge: 1, parry: 0.8, parryErr: 0.016, lead: 1, pace: 0, tricks: 14, noise: 0.5, turn: 18, draft: 1 },
 ];
 
 const OPTIONS = [];
