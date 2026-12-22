@@ -14,7 +14,7 @@ const summary = R => say(`rounds ${R.length}, average ${avg(R.map(x => x.t)).toF
 
 if (what === 'bare') { const R = await pool('bare', +countArg || 560, { salt }); summary(R); say(`accuracy ${pc(avg(R.flatMap(x => x.acc)))}, parries per round ${avg(R.map(x => x.par)).toFixed(1)}, of which caught ${pc(R.reduce((a, x) => a + x.ca, 0) / R.reduce((a, x) => a + x.par, 0))}`); arenas(R); }
 if (what === 'levels') {
-  for (let l = 2; l <= 5; l++) {
+  for (const l of process.env.LEVEL ? [+process.env.LEVEL] : [2, 3, 4, 5]) {
     const R = await pool('bare', +countArg || 280, { salt, levels: [l, l - 1] });
     const M = await pool('match', Math.round((+countArg || 280) / 7), { salt, levels: [l, l - 1], styles: ['combos', 'combos'] });
     say(`level ${l} beats level ${l - 1}: ${pc(R.filter(x => x.w === 0).length / R.length)} of bare rounds (${R.length}), ${pc(M.filter(x => x.winner === 0).length / M.length)} of full matches (${M.length})`);

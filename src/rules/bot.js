@@ -39,7 +39,7 @@ export function preferredRange(S, F) {
 
 function look(st, me) {
   const f = st.players[1 - me], shots = [];
-  for (const s of st.shots) if (s.owner !== me) shots.push({ id: s.id, x: s.x, y: s.y, vx: s.vx, vy: s.vy, r: s.r, stuck: s.stuck, back: s.back, dmg: s.dmg, g: s.bag ? 2.4 : s.S.shotGrav });
+  for (const s of st.shots) if (s.owner !== me) shots.push({ id: s.id, x: s.x, y: s.y, vx: s.vx, vy: s.vy, r: s.r, stuck: s.stuck, back: s.back, dmg: s.dmg, g: s.bag ? 2.4 : s.S.shotGrav, homing: s.bag ? 0 : s.S.homing });
   return { t: st.t, x: f.x, y: f.y, vx: f.vx, vy: f.vy, on: !!f.on, hidden: f.hidden > 0, parrying: f.parryT > 0, ready: f.parryCd <= 0, hp: f.hp, shots };
 }
 
@@ -78,6 +78,8 @@ export function botThink(b, st, me) {
         arr[k * 2] = s.stuck ? s.x : s.x + s.vx * t + 130 * st.wind * t * t;
         arr[k * 2 + 1] = s.stuck ? s.y : s.y + s.vy * t + 0.5 * g * s.g * t * t;
       }
+      // a curving shot is expected to keep curving
+      if (s.homing) { const v0 = Math.hypot(s.vx, s.vy); let a = Math.atan2(s.vy, s.vx), x = arr[0], y = arr[1]; for (let k = 1; k < STEPS; k++) { let d = Math.atan2(p.y - y, p.x - x) - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; a += Math.max(-1.3 * DTG, Math.min(1.3 * DTG, d)); x += Math.cos(a) * v0 * DTG; y += Math.sin(a) * v0 * DTG; arr[k * 2] = x; arr[k * 2 + 1] = y; } }
       let end = STEPS;
       if (!s.stuck) for (let k = 0; k < STEPS; k++) if (solidAt(st, arr[k * 2], arr[k * 2 + 1])) { end = k; break; }
       return { arr, end, s, known };
@@ -120,7 +122,7 @@ export function botThink(b, st, me) {
     if (b.errT <= 0) { b.err = rng.gauss() * L.sigma; b.errT = 0.25 + rng() * 0.35; }
     let sol = solve(st, p, S, ex, ey, see.vx * L.lead, see.on ? 0 : see.vy * 0.5 * L.lead);
     let miss = tryPath(st, p, S, sol, ex, ey, see.vx * L.lead);
-    const reach = 24 + S.shotSize + S.explode * 0.55 + (S.homing ? 70 : 0) + (S.count > 1 ? 18 : 0);
+    const reach = 24 + S.shotSize + S.explode * 0.55 + (S.homing ? 30 : 0) + (S.count > 1 ? 18 : 0);
     if (miss > reach && L.tricks) for (let k = 0; k < L.tricks; k++) {
       const a = S.bounce || S.shotGrav > 1.4 || S.explode ? rng() * 6.283 : sol + (rng() - 0.5) * 0.9;
       const m = tryPath(st, p, S, a, ex, ey, see.vx * L.lead);
@@ -132,7 +134,7 @@ export function botThink(b, st, me) {
     // Opponent's parry light is on: strong bots vary their rhythm instead of feeding it.
     if (b.fireOk && see.ready && L.tricks > 4 && foeS.riposte && rng() < 0.45) b.fireOk = false;
     if (see.parrying && L.tricks) b.fireOk = false;
-    if (S.patient && p.sinceShot < 1.02 && gap > 220 && p.ammo > 0 && L.tricks) b.fireOk = false;
+    if (S.patient && p.sinceShot < 1.02 && gap > 330 && p.ammo > 0 && L.tricks) b.fireOk = false;
     if (v.hidden && rng() < 0.6) b.fireOk = false;
     if (S.explode > 60 && gap < S.explode * 0.7 && L.tricks > 4 && p.hp < 45) b.fireOk = false;
   }

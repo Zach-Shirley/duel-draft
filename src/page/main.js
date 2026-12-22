@@ -145,7 +145,7 @@ function draft(who) {
     show(`<div class="wrap" style="text-align:center"><h2>${esc(G.names[who])} drafts ${CARD[id].name}</h2><p class="dim" style="margin:0 auto">${first ? 'Opening card' : 'Chosen from ' + offer.length}</p><div class="cards">${cardHtml(id, { tag: 'div', build: m.builds[who] })}</div><button class="main" data-do="botOk" autofocus>Fight</button></div>`, true); return;
   }
   const human2 = G.dev[0] && G.dev[1];
-  show(`<div class="wrap" style="text-align:center"><h2 style="color:${G.looks[who].color}">${human2 ? esc(G.names[who]) + ', pick' : 'Pick'} ${first ? 'your opening card' : 'an upgrade'}</h2><p class="dim" style="margin:0 auto">${first ? 'After this, only the loser of a round drafts.' : `Score ${m.score[0]}–${m.score[1]}. ${offer.length > RULES.offer ? 'You are behind, so you get an extra choice. ' : ''}`}Click a card or press 1–${offer.length}.</p><div class="cards">${offer.map((id, i) => cardHtml(id, { key: i + 1, build: m.builds[who], attrs: `data-do="take" data-v="${i}"` })).join('')}</div>${both}</div>`, true);
+  show(`<div class="wrap" style="text-align:center"><h2 style="color:${G.looks[who].color}">${human2 ? esc(G.names[who]) + ', pick' : 'Pick'} ${first ? 'your opening card' : 'an upgrade'}</h2><p class="dim" style="margin:0 auto">${first ? 'After this, only the loser of a round drafts. ' : `Score ${m.score[0]}–${m.score[1]}. ${offer.length > RULES.offer ? 'You are behind, so you get an extra choice. ' : ''}`}Click a card or press 1–${offer.length}.</p><div class="cards">${offer.map((id, i) => cardHtml(id, { key: i + 1, build: m.builds[who], attrs: `data-do="take" data-v="${i}"` })).join('')}</div>${both}</div>`, true);
   G.ready = performance.now() + 250;
 }
 function take(i) {

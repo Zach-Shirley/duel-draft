@@ -118,7 +118,7 @@ function hurtScenery(st, r, dmg, by) {
 // Shared by the real players and by the bots when they imagine a move.
 export function moveBody(st, p, mx, jump, down, dt) {
   const S = p.S, slow = p.slowT > 0 ? 0.7 : 1;
-  const boost = S.cornered && p.hp < p.maxHp * 0.4 ? 1 + 0.18 * S.cornered / 0.35 : 1;
+  const boost = S.cornered && p.hp < p.maxHp * 0.4 ? 1 + 0.18 * S.cornered / 0.5 : 1;
   const top = S.speed * slow * boost;
   const pressed = jump && !p.held;
   p.held = jump;
@@ -256,7 +256,7 @@ function startParry(st, p, foe, mx, inp) {
   if (S.shove) {
     const d = Math.hypot(foe.x - p.x, foe.y - p.y), R = 130 + 25 * (S.shove - 1);
     st.ev.push({ k: 'shove', i: p.i, x: p.x, y: p.y, r: R });
-    if (d < R) { hurt(st, foe, 14 * S.shove, p, 'shove'); push(foe, p.x, p.y, 620); }
+    if (d < R) { hurt(st, foe, 18 * S.shove, p, 'shove'); push(foe, p.x, p.y, 620); }
   }
   if (S.exit) {
     const dy = inp.jump ? -1 : inp.down ? 1 : 0, dx = mx || (dy ? 0 : p.face), n = Math.hypot(dx, dy) || 1, v = 760 + 130 * S.exit;
@@ -351,7 +351,7 @@ function runQueue(st) {
     if (q.t > 0) continue;
     st.queue.splice(i, 1);
     if (q.bag) {
-      const s = spawn(st, q.i, st.players[q.i].S, q.x, -30, Math.PI / 2, 500, 17, 2);
+      const s = spawn(st, q.i, st.players[q.i].S, q.x, -30, Math.PI / 2, 500, 21, 2);
       if (s) { s.bag = true; s.r = 15; s.life = 3; s.bounce = s.phase = 0; }
     } else { volley(st, st.players[q.i], q.x, q.y, q.a, q.mul, 1); st.ev.push({ k: 'echo', i: q.i, x: q.x, y: q.y, a: q.a }); }
   }
@@ -392,10 +392,10 @@ function moveShots(st) {
     } else {
       s.vy += SHOT_G * (s.bag ? 2.4 : S.shotGrav) * st.moon * DT;
       s.vx += st.wind * 260 * DT;
-      if (S.homing && !s.bag && foe.hidden <= 0 && s.age > 0.08) {
+      if (S.homing && !s.bag && foe.hidden <= 0 && s.age > 0.08 && s.age < 1) {
         const v = Math.hypot(s.vx, s.vy), want = Math.atan2(foe.y - s.y, foe.x - s.x), cur = Math.atan2(s.vy, s.vx);
         let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-        const turn = Math.min(4.2, 1.5 + 0.85 * S.homing) * DT, a = cur + Math.max(-turn, Math.min(turn, d));
+        const turn = Math.min(3, 0.8 + 0.5 * S.homing) * DT, a = cur + Math.max(-turn, Math.min(turn, d));
         s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
       }
     }
@@ -483,7 +483,7 @@ function blast(st, s, R, dmg, skip) {
     if (d > R) continue;
     if (p.parryT > 0) { if (p.i !== s.owner) catchParry(st, p); continue; }
     const k = 1 - 0.5 * d / R;
-    hurt(st, p, dmg * k * (p.i === s.owner ? 0.5 : 1), st.players[s.owner], 'blast');
+    hurt(st, p, dmg * k * (p.i === s.owner ? 0.35 : 1), st.players[s.owner], 'blast');
     push(p, s.x, s.y, 300 * k * Math.min(2, s.S.knock));
   }
   for (const r of st.solids) if (r.maxHp && !r.dead) {
@@ -513,7 +513,7 @@ function hitPlayers(st, s) {
   const foe = st.players[1 - s.owner];
   if (foe.hp <= 0 || (s.ignore === foe.i && s.ignoreT > 0)) return false;
   if (foe.S.lantern && foe.lanternT <= 0 && Math.hypot(foe.x - s.x, foe.y - s.y) < 64) {
-    foe.lanternT = 3.5 / foe.S.lantern; s.dead = true; st.ev.push({ k: 'lantern', i: foe.i, x: s.x, y: s.y }); return true;
+    foe.lanternT = 4.5 / foe.S.lantern; s.dead = true; st.ev.push({ k: 'lantern', i: foe.i, x: s.x, y: s.y }); return true;
   }
   if (tryParry(st, s, foe)) return true;
   const dx = Math.max(0, Math.abs(foe.x - s.x) - foe.hw), dy = Math.max(0, Math.abs(foe.y - s.y) - foe.hh);
@@ -533,7 +533,8 @@ function strike(st, s, foe) {
     if (S.opener && foe.hp > foe.maxHp * 0.75) d *= 1 + S.opener;
     if (S.finisher && foe.hp < foe.maxHp * 0.4) d *= 1 + S.finisher;
   }
-  if (s.back) d *= 0.6;
+  if (s.back) d *= 0.5;
+  if (foe.S.thickAir) d *= 1 - foe.S.thickAir * 0.74;
   const n = hurt(st, foe, d, own, s.bag ? 'bag' : 'shot');
   own.stats.hits++;
   const v = Math.hypot(s.vx, s.vy) || 1, kb = Math.min(700, (70 + d * 3.2) * S.knock) * (S.hook && !base ? -0.9 : 1);
