@@ -2,7 +2,7 @@
 import { Worker } from 'node:worker_threads';
 import os from 'node:os';
 try { os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
-export function pool(job, total, data = {}, workers = +process.env.WORKERS || 5) {
+export function pool(job, total, data = {}, workers = +process.env.WORKERS || 2) {
   const size = Math.ceil(total / (workers * 6)); let next = 0; const out = [];
   return new Promise((res, rej) => {
     let live = 0;

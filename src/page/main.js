@@ -8,7 +8,7 @@ import { save, store, wipe } from './save.js';
 import { icon } from './icons.js';
 import * as snd from './sound.js';
 import * as inp from './input.js';
-import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, drawMask, TEAM } from './draw.js';
+import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, drawMask, toWorld, TEAM } from './draw.js';
 import { RIVALS, BOT_LOOK } from './rivals.js';
 
 const $ = s => document.querySelector(s), screen = $('#screen'), hud = $('#hud'), toastEl = $('#toast');
@@ -77,7 +77,7 @@ function help(first) {
   show(`<div class="wrap narrow"><h2>How to play</h2><div class="panel">${keysFor(G ? G.dev[0] || 'mouse' : save.quick.device)}</div><p><b>Parry.</b> For a fifth of a second you catch any shot and send it where you aim. A catch cuts the wait in half. A miss leaves you unable to fire for a moment.</p><p><b>Draft.</b> The loser of each round picks a card. Cards add up: additions first, then percentages. Two behind? You choose from five.</p><p><b>Curtain.</b> After 28 seconds it closes in from both sides and healing stops.</p><p><b>Fair play.</b> No burst can take more than 60% of your health within half a second. Falling off costs 18 and drops you back in.</p><div class="row" style="margin-top:14px"><button class="main" data-do="${go ? 'helpGo' : 'back'}" autofocus>${go ? 'Start' : 'Back'}</button></div></div>`);
 }
 function settings() {
-  show(`<div class="wrap narrow"><h2>Settings</h2><div class="set panel"><label for="vol">Sound</label><span class="row"><input id="vol" type="range" min="0" max="1" step="0.05" value="${save.sound}" data-ch="volume"><button data-do="mute">${save.mute ? 'Unmute' : 'Mute'}</button></span><label for="sh">Screen shake</label><input id="sh" type="checkbox" data-ch="shake" ${save.shake ? 'checked' : ''}><label for="fl">Bright flashes</label><input id="fl" type="checkbox" data-ch="flash" ${save.flash ? 'checked' : ''}></div>
+  show(`<div class="wrap narrow"><h2>Settings</h2><div class="set panel"><label for="vol">Sound</label><span class="row"><input id="vol" type="range" min="0" max="1" step="0.05" value="${save.sound}" data-ch="volume"><button data-do="mute">${save.mute ? 'Unmute' : 'Mute'}</button></span><label for="sh">Screen shake</label><input id="sh" type="checkbox" data-ch="shake" ${save.shake ? 'checked' : ''}><label for="fo">Camera follows the duel</label><input id="fo" type="checkbox" data-ch="follow" ${save.follow ? 'checked' : ''}><label for="fl">Bright flashes</label><input id="fl" type="checkbox" data-ch="flash" ${save.flash ? 'checked' : ''}></div>
   <h3>Keys</h3><div class="stack">${['mouse', 'keysL', 'keysR'].map(d => `<div class="panel"><b>${inp.DEVICES[d]}</b><div class="row" style="margin-top:8px">${Object.entries(inp.keysOf(d)).map(([a, c]) => `<button data-do="bind" data-v="${d}:${a}" style="padding:6px 11px;font-size:14px">${inp.ACTIONS[a]}: ${inp.keyName(c)}</button>`).join('')}</div></div>`).join('')}</div>
   <div class="row" style="margin-top:16px"><button class="main" data-do="back" autofocus>Back</button><button data-do="resetKeys">Reset keys</button><button data-do="wipe">Erase progress</button></div></div>`);
 }
@@ -127,7 +127,7 @@ function tick() {      // one 60th of a second
   if (G.freeze > 0) { G.freeze--; return; }
   const st = G.st; st.ev.length = 0;
   step(st, [0, 1].map(i => (G.bots[i] ? botThink(G.bots[i], st, i) : inp.read(G.dev[i], st, i))));
-  for (const e of st.ev) { snd.play(e.k, e); if (e.k === 'hit' && e.n > 30) G.freeze = 2; if (e.k === 'caught') G.freeze = 3; }
+  for (const e of st.ev) { snd.play(e.k, e); if (e.k === 'hit') G.freeze = Math.max(G.freeze, e.n > 55 ? 5 : e.n > 30 ? 3 : 1); if (e.k === 'caught') G.freeze = 4; }
   effects(st.ev); tickHud();
   if (st.over) { mode = 'after'; G.after = 1.5; snd.play('clap', { n: 45 }); }
 }
@@ -175,7 +175,7 @@ const acts = {
   startQuick: () => { const l = save.quick.level; begin(me('quick', { level: l, style: 'combos', names1: LEVELS[l].name, look: { mask: BOT_LOOK[l - 1], color: TEAM[1] } })); },
   startTwo: () => { if (save.two[0] === save.two[1]) return toast('Each player needs different controls.'); begin({ kind: 'two', dev: save.two.slice(), level: 3, style: 'combos', names: ['Red', 'Blue'], looks: [{ mask: 'plain', color: TEAM[0] }, { mask: 'moon', color: TEAM[1] }], opening: RULES.opening, start: [[], []], target: save.target }); },
   quickDevice: v => { save.quick.device = v; store(); }, target: v => { save.target = +v; store(); }, dev: (v, el) => { save.two[+el.dataset.v] = v; store(); two(); },
-  volume: v => { save.sound = +v; snd.level(); store(); }, shake: v => { save.shake = v; store(); }, flash: v => { save.flash = v; store(); },
+  volume: v => { save.sound = +v; snd.level(); store(); }, follow: v => { save.follow = v; store(); }, shake: v => { save.shake = v; store(); }, flash: v => { save.flash = v; store(); },
   mute: (v, b) => { save.mute = !save.mute; snd.level(); store(); b.textContent = save.mute ? 'Unmute' : 'Mute'; },
   bind: (v, b) => { binding = v.split(':'); b.textContent = 'Press a key…'; b.classList.add('on'); }, resetKeys: () => { save.keys = {}; store(); settings(); },
   wipe: (v, b) => { if (b.dataset.sure) { wipe(); toast('Progress erased.'); home(); } else { b.dataset.sure = 1; b.textContent = 'Erase everything? Click again'; } },
@@ -221,11 +221,12 @@ function paint(dt) {
 addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.sleep(); } last = 0; });
 addEventListener('blur', () => { if (G && G.dev && !testing) pause(); });
 let lostFrom = null, testing = false;
-inp.attach($('#view'));
+inp.attach($('#view')); inp.setView(toWorld);
 initDraw($('#view'), () => { lostFrom = mode; if (['fight', 'intro', 'after'].includes(mode)) { pause(); lostFrom = 'paused'; } mode = 'lost'; toast('The picture was lost. Getting it back…'); }, () => { mode = lostFrom || 'menu'; toast('Picture restored.'); });
 home(); requestAnimationFrame(frame);
 
 // Test hook: lets a script play or skip through a duel without drawing.
 window.__duel = { get G() { return G; }, get mode() { return mode; }, acts, take, save, begin, setTesting(v) { testing = v; },
+  arena(id) { G.m.picks.length = 0; G.m.bag = [ARENA[id]]; next(); },
   auto(level = 4) { G.bots = G.bots.map(b => b || makeBot(level, G.rng)); },
   skip(max = 7200) { let n = 0; while (n++ < max && ['intro', 'fight', 'after'].includes(mode)) { G.freeze = 0; tick(); } return mode; } };

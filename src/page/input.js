@@ -10,6 +10,7 @@ export const ACTIONS = { left: 'Move left', right: 'Move right', jump: 'Jump', d
 export const keysOf = d => ({ ...DEFAULT_KEYS[d], ...(save.keys[d] || {}) });
 export const keyName = c => ({ ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', Space: 'Space', Period: '.', Comma: ',', Slash: '/', Semicolon: ';' }[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num '));
 export const down = new Set(); export const mouse = { x: 640, y: 360, l: false, r: false };
+let view = (x, y) => [x, y]; export const setView = f => { view = f; };
 let onKey = null; export const setKeyHandler = f => { onKey = f; };
 export function attach(canvas) {
   addEventListener('keydown', e => { if (onKey && onKey(e)) { e.preventDefault(); return; } if (/^(Arrow|Space)/.test(e.code) && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) e.preventDefault(); down.add(e.code); });
@@ -38,8 +39,8 @@ function assisted(st, i, tilt) {
 export function read(device, st, i) {
   const p = st.players[i];
   if (device === 'mouse') {
-    const k = keysOf('mouse');
-    return { mx: (down.has(k.right) ? 1 : 0) - (down.has(k.left) ? 1 : 0), jump: down.has(k.jump) || down.has('Space'), down: down.has(k.down), aim: Math.atan2(mouse.y - p.y + 4, mouse.x - p.x), fire: mouse.l, parry: mouse.r || down.has(k.parry) };
+    const k = keysOf('mouse'), [ax, ay] = view(mouse.x, mouse.y);
+    return { mx: (down.has(k.right) ? 1 : 0) - (down.has(k.left) ? 1 : 0), jump: down.has(k.jump) || down.has('Space'), down: down.has(k.down), aim: Math.atan2(ay - p.y + 4, ax - p.x), fire: mouse.l, parry: mouse.r || down.has(k.parry) };
   }
   if (device.startsWith('keys')) {
     const k = keysOf(device), h = a => down.has(k[a]);
