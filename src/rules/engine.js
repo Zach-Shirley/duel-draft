@@ -46,6 +46,7 @@ export function createRound({ arena, builds, seed = 1, swap = false }) {
   return st;
 }
 // Every solid gets the same fields in the same order, which keeps the inner loops fast.
+const GROW_FAR = 820;   // how far a Snowball shot flies before it is full size
 const mk = r => ({ x: r.x, y: r.y, w: r.w, h: r.h, dead: 0, thin: !!r.thin, hot: !!r.hot, hp: r.hp || 0, maxHp: r.hp || 0, move: r.move || null, turn: r.turn || null, x0: r.x, y0: r.y, dxs: 0, dys: 0, regrow: 0, crate: !!r.crate });
 
 const NO_INPUT = { mx: 0, jump: false, down: false, aim: 0, fire: false, parry: false };
@@ -339,7 +340,7 @@ function spawn(st, owner, S, x, y, a, v, dmg, gen, lead = 0) {
   const c = Math.cos(a), sn = Math.sin(a);
   const s = {
     id: st.nextId++, owner, S, x, y, vx: c * v, vy: sn * v, r: gen ? Math.max(3, S.shotSize * 0.7) : S.shotSize, dmg, gen, age: 0,
-    life: 2.1 * S.range, bounce: S.bounce, phase: S.phase, bounced: 0, inside: null, back: 0, stuck: false, ignore: -1, ignoreT: 0, x0: x, y0: y, wv: 0, dead: false,
+    life: 2.1 * S.range, bounce: S.bounce, phase: S.phase, bounced: 0, inside: null, back: 0, stuck: false, far: 0, ignore: -1, ignoreT: 0, x0: x, y0: y, wv: 0, dead: false,
   };
   if (lead) stepShot(st, s, c * lead, sn * lead);     // muzzle offset still respects walls
   if (!s.dead) st.shots.push(s);
@@ -376,7 +377,7 @@ function moveShots(st) {
   for (let n = 0; n < list.length; n++) {
     const s = list[n]; if (s.dead) continue;
     const S = s.S, foe = st.players[1 - s.owner], own = st.players[s.owner];
-    s.age += DT; s.ignoreT -= DT;
+    s.age += DT; s.ignoreT -= DT; s.far += Math.hypot(s.vx, s.vy) * DT;
     if (s.stuck) {
       s.life -= DT;
       if (s.life <= 0 || (s.age > 0.35 && Math.hypot(foe.x - s.x, foe.y - s.y) < 66)) { blast(st, s, Math.max(85, S.explode), s.dmg * 1.1, -1); s.dead = true; }
@@ -399,7 +400,7 @@ function moveShots(st) {
         s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
       }
     }
-    if (S.grow && !s.bag) s.r = Math.min(26, (s.gen ? 0.7 : 1) * S.shotSize * (1 + Math.min(1, s.age) * 1.3));
+    if (S.grow && !s.bag) s.r = Math.min(26, (s.gen ? 0.7 : 1) * S.shotSize * (1 + Math.min(1, s.far / GROW_FAR) * 1.3));
     let mx = s.vx * DT * drag, my = s.vy * DT * drag;
     if (S.weave && !s.bag) {
       const v = Math.hypot(s.vx, s.vy) || 1, w = Math.sin(s.age * 16) * 22 * Math.min(2, S.weave), dw = w - s.wv; s.wv = w;
@@ -441,7 +442,7 @@ function stepShot(st, s, mx, my) {
     if (hitR !== EDGE) hurtScenery(st, hitR, s.dmg * (s.S.brittle ? 1.5 : 1), s.owner);
     if (s.phase > 0 && hitR !== EDGE && !s.bag) { s.phase--; s.inside = hitR; st.ev.push({ k: 'phase', x: s.x, y: s.y }); continue; }
     s.x = px; s.y = py;
-    if (s.bounce > 0) {
+    if (s.bounce > 0 && !(s.S.mine && !s.gen)) {
       s.bounce--; s.bounced++; s.dmg *= 1 + s.S.bank; s.ignore = -1;
       if (ax) { s.vx = Math.abs(s.vx) * ax; mx = Math.abs(mx) * ax; } else { s.vy = Math.abs(s.vy) * ay * 0.96; my = Math.abs(my) * ay; }
       s.life = Math.max(s.life, s.age + 0.7);
@@ -505,7 +506,7 @@ function tryParry(st, s, p) {
   catchParry(st, p);
   const v = Math.max(500, s.stuck ? 900 : Math.hypot(s.vx, s.vy)) * (1 + p.S.riposte * 0.4);
   s.owner = p.i; s.dmg *= 1 + p.S.riposte; s.vx = Math.cos(p.aim) * Math.min(v, 2100); s.vy = Math.sin(p.aim) * Math.min(v, 2100);
-  s.age = 0; s.life = 2.1 * Math.max(0.6, s.S.range); s.back = 0; s.stuck = false; s.inside = null; s.ignore = -1; s.ignoreT = 0; s.gen = Math.max(1, s.gen); s.wv = 0; s.x0 = s.x; s.y0 = s.y; s.parried = 1;
+  s.age = s.far = 0; s.life = 2.1 * Math.max(0.6, s.S.range); s.back = 0; s.stuck = false; s.inside = null; s.ignore = -1; s.ignoreT = 0; s.gen = Math.max(1, s.gen); s.wv = 0; s.x0 = s.x; s.y0 = s.y; s.parried = 1;
   return true;
 }
 
@@ -527,7 +528,7 @@ function strike(st, s, foe) {
   let d = s.dmg;
   if (!base) {
     const far = Math.hypot(s.x - s.x0, s.y - s.y0);
-    if (S.grow) d *= 1 + S.grow * Math.min(1, s.age);
+    if (S.grow) d *= 1 + S.grow * Math.min(1, s.far / GROW_FAR);
     if (S.near) d *= 1 + S.near * Math.max(0, Math.min(1, (420 - far) / 240));
     if (S.far) d *= 1 + S.far * Math.max(0, Math.min(1, (far - 200) / 400));
     if (S.opener && foe.hp > foe.maxHp * 0.75) d *= 1 + S.opener;

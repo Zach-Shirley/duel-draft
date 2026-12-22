@@ -227,7 +227,7 @@ function solve(st, p, S, ex, ey, evx, evy) {
 }
 // Follows an imagined shot and returns how close it gets to the moving target. Over 1e4 means "blocked by something breakable".
 function tryPath(st, p, S, a, ex, ey, evx) {
-  let x = p.x, y = p.y - 4, vx = Math.cos(a) * S.shotSpeed, vy = Math.sin(a) * S.shotSpeed, best = 1e4 - 1, bounce = S.bounce, phase = S.phase, inside = null;
+  let x = p.x, y = p.y - 4, vx = Math.cos(a) * S.shotSpeed, vy = Math.sin(a) * S.shotSpeed, best = 1e4 - 1, bounce = S.mine ? 0 : S.bounce, phase = S.phase, inside = null;
   const life = Math.min(1.5, 2.1 * S.range), h = Math.min(1 / 45, 18 / S.shotSpeed), g = SHOT_G * S.shotGrav * st.moon, w = st.wind * 260;
   for (let t = 0; t < life; t += h) {
     vy += g * h; vx += w * h; x += vx * h; y += vy * h;
