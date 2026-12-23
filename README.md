@@ -4,15 +4,21 @@ A one-against-one platform duel for the browser. Fight a short round with pistol
 
 **Play:** https://zach-shirley.github.io/duel-draft/
 
-**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads; phones by touch, held sideways. Balance is measured with computer players only: every card wins between 41% and 60%, and every themed build between 35% and 64%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
+![A duel on the carousel](sheets/duel.jpg)
+
+**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads; phones by touch, held sideways. Balance is measured with computer players only: every card wins between 41% and 59%, and every themed build between 35% and 66%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
 
 ## What is in it
 
-- 69 cards that change shots, defence, movement or the arena. Most cost you something.
-- 14 arenas with lifts, a carousel, a breakable bridge, a falling weight and more. Sides swap every round.
-- Five bot levels, a ten-rival solo ladder, quick duels, two players on one keyboard or gamepads.
+- 69 cards that change shots, defence, movement or the arena. Most cost you something. Each has its own picture.
+- Shots look like their build. Size follows damage, every shot card changes the shot, and stacks look stronger. What you see is what hits.
+- Duelists look like their build too: armour, skates, wings, a parasol, a lantern, a glass bell, and a pistol that grows a part for every shot card.
+- 14 arenas with lifts, a carousel, a breakable bridge, a falling weight and more. Spotlights follow the duelists, lamps swing when a shot passes, and blasts leave marks. Sides swap every round.
+- Six computer levels, a ten-rival solo ladder that starts gently and helps after a loss, quick duels, two players on one keyboard or gamepads.
 - A card collection, and a card lab for trying any combination of cards on either side.
 - Pause, mute, key rebinding, and progress that survives a reload, including a match in progress.
+
+[All card pictures](sheets/cards.jpg) · [every shot](sheets/shots.jpg) · [every duelist](sheets/fighters.jpg)
 
 ## Controls
 
@@ -49,19 +55,19 @@ npm run ladder 20    # simulated players against each rival
 bash tools/measure.sh my-tag cards   # a 3,600-round measurement from a frozen copy
 ```
 
-`tests/browser.mjs` plays the page in a real browser. It needs Playwright; set `PLAYWRIGHT` to its folder.
+`tests/browser.mjs` and `tests/touch.mjs` play the page in a real browser, and `tests/sheet.mjs` paints the picture sheets. They need Playwright; set `PLAYWRIGHT` to its folder.
 
 ## How it is built
 
 - `src/rules/` holds the whole game with no page code: `engine.js` (movement, shots, damage), `cards.js`, `arenas.js`, `bot.js`, `match.js`. The browser and the simulator run the same files.
-- `src/page/` draws it, plays sound, reads input and saves.
-- `tools/` runs simulated matches. Bots see the duel 0.19 to 0.42 seconds late, depending on level, and never read inputs.
+- `src/page/` draws it, plays sound, reads input and saves. `shots.js`, `fighters.js`, `props.js` (living scenery), `scenery.js` and `art.js` (card pictures) all draw from the same build, so a card looks the same everywhere.
+- `tools/` runs simulated matches. Bots see the duel 0.18 to 0.6 seconds late, depending on level, and never read inputs.
 
 Balance history: [BALANCE.md](BALANCE.md). Raw results are in `results/`.
 
 ## Tested, and not
 
-Four rounds of measure-and-change are done, about 3,600 simulated rounds each; see [BALANCE.md](BALANCE.md). Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, a real phone (touch is tested in Chromium with simulated fingers), Safari and Firefox, the sound by ear, and how hard it feels to a person.
+Balance was measured again after shot sizes changed, over 3,600 simulated rounds; see [BALANCE.md](BALANCE.md). On a laptop with built-in Intel graphics at 1920x1080, an ordinary or late fight takes about 7 ms a frame. The most crowded fight that could be built, 18 cards each and over 130 shots, takes about 21 ms. Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, a real phone (touch is tested in Chromium with simulated fingers), Safari and Firefox, the sound by ear, and how hard it feels to a person.
 
 ## Credits
 

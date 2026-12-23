@@ -1,8 +1,11 @@
 import { createRound, step } from '../src/rules/engine.js';
-import { makeBot, botThink, resetBot, choose } from '../src/rules/bot.js';
+import { makeBot, botThink, resetBot, choose, LEVELS } from '../src/rules/bot.js';
 import { createMatch, nextArena, offerFor, pick, roundDone, swapped } from '../src/rules/match.js';
 import { makeRng } from '../src/rules/rng.js';
 
+// A stand-in for someone new to the game: slow to react, wide of the mark, hardly parries, picks cards at random.
+// It is a computer player, not a measurement of real people.
+LEVELS.newcomer = { ...LEVELS[1], name: 'Newcomer', delay: 0.5, sigma: 0.28, think: 0.42, dodge: 0.08, parry: 0.03, lead: 0, pace: 1.1, draft: 0, wait: 0 };
 export function playRound({ arena, builds, levels = [4, 4], seed = 1, swap = false, watch = null, bots = null }) {
   const rng = makeRng(seed ^ 0x5bd1e995);
   const st = createRound({ arena, builds, seed, swap });
@@ -23,10 +26,10 @@ export function playRound({ arena, builds, levels = [4, 4], seed = 1, swap = fal
   return { winner: st.winner, t: st.t, stuck: !st.over, sideWin: st.winner < 0 ? -1 : st.players[st.winner].side, killTime: loser < 0 ? 9 : st.t - high[loser], curtain: st.curtain > 0, maxShots, maxEv, st };
 }
 
-export function playMatch({ seed, levels = [4, 4], styles = ['combos', 'combos'], target, start, opening, flip = true }) {
-  const m = createMatch({ seed, target, start, opening }), rng = makeRng(seed * 7919 + 13);
+export function playMatch({ seed, levels = [4, 4], styles = ['combos', 'combos'], target, start, opening, extra = 0, flip = true }) {
+  const m = createMatch({ seed, target, start, opening }), rng = makeRng(seed * 7919 + 13); for (let k = 0; k < extra; k++) m.picks.unshift(0);
   const bots = [makeBot(levels[0], rng), makeBot(levels[1], rng)];
-  const skill = levels.map(l => [0, 0.2, 0.45, 0.65, 0.85, 1][l]);
+  const skill = levels.map(l => [0, 0.2, 0.45, 0.65, 0.85, 1][l] ?? 0);
   let time = 0, worst = 0, fast = 0, stuck = 0; const lead = [0, 0]; const rounds = [];
   while (!m.over && m.round < 60) {
     while (m.picks.length) { const w = m.picks.shift(); pick(m, w, choose(offerFor(m, w), m.builds[w], m.builds[1 - w], rng, skill[w], styles[w])); }

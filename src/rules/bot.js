@@ -7,8 +7,8 @@ import { CARD } from './cards.js';
 import { RATING } from './ratings.js';
 
 export const LEVELS = [
-  null,
-  { name: 'Rookie', delay: 0.46, sigma: 0.24, think: 0.36, dodge: 0.1, parry: 0.05, parryErr: 0.1, lead: 0.1, pace: 0.9, tricks: 0, noise: 8, turn: 4, draft: 0.2 },
+  { name: 'Beginner', delay: 0.6, sigma: 0.36, think: 0.5, dodge: 0.04, parry: 0, parryErr: 0.1, lead: 0, pace: 1.9, tricks: 0, noise: 11, turn: 3, draft: 0, wait: 2.5 },
+  { name: 'Rookie', delay: 0.46, sigma: 0.24, think: 0.36, dodge: 0.1, parry: 0.05, parryErr: 0.1, lead: 0.1, pace: 0.9, tricks: 0, noise: 8, turn: 4, draft: 0.2, wait: 1 },
   { name: 'Regular', delay: 0.36, sigma: 0.135, think: 0.24, dodge: 0.4, parry: 0.2, parryErr: 0.07, lead: 0.45, pace: 0.42, tricks: 0, noise: 4, turn: 7, draft: 0.45 },
   { name: 'Veteran', delay: 0.28, sigma: 0.08, think: 0.16, dodge: 0.7, parry: 0.38, parryErr: 0.05, lead: 0.75, pace: 0.18, tricks: 4, noise: 2.2, turn: 10, draft: 0.65 },
   { name: 'Expert', delay: 0.225, sigma: 0.045, think: 0.12, dodge: 0.9, parry: 0.56, parryErr: 0.032, lead: 0.9, pace: 0.07, tricks: 8, noise: 1.2, turn: 13, draft: 0.85 },
@@ -22,7 +22,7 @@ const DTG = 1 / 24, STEPS = 17;
 export function makeBot(level, rng) {
   return { L: LEVELS[level], level, rng, eyes: [], tick: 0, nextThink: 0, plan: OPTIONS[0], planT: 0, aim: null, want: 0, fireOk: false, hold: 0, err: 0, errT: 0, seen: new Map(), parryAt: -1, lostT: 0, roam: null, roamT: 0, out: { mx: 0, jump: false, down: false, aim: 0, fire: false, parry: false } };
 }
-export function resetBot(b) { b.eyes = []; b.tick = 0; b.nextThink = 0; b.aim = null; b.seen.clear(); b.parryAt = -1; b.lostT = 0; b.roam = null; b.hold = 0.15 + b.rng() * 0.5; b.memory = null; }
+export function resetBot(b) { b.eyes = []; b.tick = 0; b.nextThink = 0; b.aim = null; b.seen.clear(); b.parryAt = -1; b.lostT = 0; b.roam = null; b.hold = (b.L.wait || 0.15) + b.rng() * 0.5; b.memory = null; }
 
 export function preferredRange(S, F) {
   let r = 400;

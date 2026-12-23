@@ -21,7 +21,7 @@ try {
         c.globalCompositeOperation = 'lighter'; for (const s of st.shots) A.drawTrail(c, s, st.t, col, st.players[0], st.shots.length); c.globalCompositeOperation = 'source-over'; F.drawFx(c, false); for (const s of st.shots) A.drawShot(c, s, st.t, col); F.drawFx(c, true); c.restore();
         c.fillStyle = '#fbeee2'; c.font = '600 17px system-ui'; c.textAlign = 'left'; c.fillText(name, x + 14, y + ch - 14);
       }); F.clearFx();
-    }); await put(pg, 'shots');
+    }); await put(pg, 'shots', 'jpeg');
   }
   if (what === 'fighters' || what === 'all') {
     await pg.evaluate(async () => {
@@ -33,7 +33,7 @@ try {
         const t = document.createElement('canvas').getContext('2d'); for (let k = 0; k < 60; k++) { E.step(st, [{ mx: 0, aim: -0.12, parry: k === 54 && /Riposte|Long Guard|Quick Wrist/.test(name) }, { mx: 0, aim: 3 }]); Q.duelist(t, p, 0, st.t, looks); }
         const x = (i % cols) * cw, y = ((i / cols) | 0) * ch; c.save(); c.beginPath(); c.rect(x + 3, y + 3, cw - 6, ch - 6); c.clip(); c.fillStyle = '#4a1f2c'; c.fillRect(x, y, cw, ch); c.fillStyle = '#7a3a36'; c.fillRect(x, y + 222, cw, 60); c.translate(x + cw * 0.46, y + 222); c.scale(2.1, 2.1); c.translate(-p.x, -400); Q.duelist(c, p, 0, st.t, looks); c.restore(); c.fillStyle = '#fbeee2'; c.font = '600 17px system-ui'; c.fillText(name, x + 14, y + ch - 14);
       });
-    }); await put(pg, 'fighters');
+    }); await put(pg, 'fighters', 'jpeg');
   }
   if (what === 'cards' || what === 'all') {
     await pg.evaluate(async () => {

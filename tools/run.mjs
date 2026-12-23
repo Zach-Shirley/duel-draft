@@ -51,8 +51,8 @@ if (what === 'builds') {
   for (const [i, [name, b]] of all.entries()) { const q = R.filter(r => r.b === i); say(`${pc(avg(q.map(r => +r.w))).padStart(6)}  ${b.length > 2 ? 'BUILD ' : 'pair  '}${name.padEnd(36)} ${avg(q.map(r => r.t)).toFixed(1)} s, sudden downs ${pc(avg(q.map(r => +(r.k < 1))))}  n=${q.length}`); }
 }
 if (what === 'ladder') {
-  const { RIVALS } = await import('../src/page/rivals.js'); const only = process.env.LEVEL ? [+process.env.LEVEL] : [2, 3, 4];
-  for (const l of only) for (const [i, v] of RIVALS.entries()) { const M = await pool('match', +countArg || 40, { salt: salt + i, levels: [l, v.level], styles: ['combos', v.style], start: [[], v.start] }); say(`a level-${l} player beats ${String(i + 1).padStart(2)}. ${v.name.padEnd(15)} ${pc(M.filter(x => x.winner === 0).length / M.length).padStart(6)} of ${M.length} matches`); }
+  const { RIVALS } = await import('../src/page/rivals.js'); const only = process.env.LEVEL ? [+process.env.LEVEL || process.env.LEVEL] : ['newcomer', 1, 2, 3, 4];
+  for (const l of only) for (const [i, v] of RIVALS.entries()) { if (i >= (+process.env.FIRST || 10)) break; const M = await pool('match', +countArg || 40, { salt: salt + i, levels: [l, v.level], styles: ['combos', v.style], start: [[], v.start], target: v.target, extra: +process.env.EXTRA || 0 }); say(`a ${l === 'newcomer' ? l : 'level-' + l} player beats ${String(i + 1).padStart(2)}. ${v.name.padEnd(15)} ${pc(M.filter(x => x.winner === 0).length / M.length).padStart(6)} of ${M.length} matches`); }
 }
 if (what === 'matches') {
   const M = await pool('match', +countArg || 300, { salt, target: +process.env.TARGET || undefined }); const all = M.flatMap(m => m.rounds);
