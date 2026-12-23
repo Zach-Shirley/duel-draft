@@ -84,10 +84,14 @@ const flameOf = (n, frame) => sprite(`flame${n}${frame}`, 260, 160, c => {
 });
 
 // Follows where the shot has been, so bounces and curves leave a bent trail
-function ribbon(c, h, w, col, a, side = 0) {
-  const n = h.length; if (n < 6) return; c.fillStyle = col; c.globalAlpha = a; c.beginPath(); const back = [];
-  for (let i = 0; i < n; i += 2) { const j = Math.min(n - 2, i + 2), p = Math.max(0, i - 2), dx = h[p] - h[j], dy = h[p + 1] - h[j + 1], d = Math.hypot(dx, dy) || 1, k = w * (1 - i / n), nx = -dy / d * k, ny = dx / d * k; const ox = -dy / d * side * (1 - i / n * 0.4), oy = dx / d * side * (1 - i / n * 0.4); c.lineTo(h[i] + nx + ox, h[i + 1] + ny + oy); back.push(h[i] - nx + ox, h[i + 1] - ny + oy); }
-  for (let i = back.length - 2; i >= 0; i -= 2) c.lineTo(back[i], back[i + 1]); c.fill();
+let heap = null;       // when the stage is crowded, trails of one colour are gathered and painted together
+export const startTrails = many => { heap = many > 28 ? new Map() : null; };
+export function endTrails(c) { if (!heap) return; for (const { p, col, a } of heap.values()) { c.fillStyle = col; c.globalAlpha = a; c.fill(p); } c.globalAlpha = 1; heap = null; }
+function ribbon(c, h, w, col, a, side = 0, step = 2) {
+  const n = h.length; if (n < 6) return; let to = c; const back = [];
+  if (heap) { const key = col + a; let q = heap.get(key); if (!q) heap.set(key, q = { p: new Path2D(), col, a }); to = q.p; to.moveTo(h[0], h[1]); } else { c.fillStyle = col; c.globalAlpha = a; c.beginPath(); }
+  for (let i = 0; i < n; i += step) { const j = Math.min(n - 2, i + 2), p = Math.max(0, i - 2), dx = h[p] - h[j], dy = h[p + 1] - h[j + 1], d = Math.hypot(dx, dy) || 1, k = w * (1 - i / n), nx = -dy / d * k, ny = dx / d * k; const ox = -dy / d * side * (1 - i / n * 0.4), oy = dx / d * side * (1 - i / n * 0.4); to.lineTo(h[i] + nx + ox, h[i + 1] + ny + oy); back.push(h[i] - nx + ox, h[i + 1] - ny + oy); }
+  for (let i = back.length - 2; i >= 0; i -= 2) to.lineTo(back[i], back[i + 1]); if (heap) to.closePath(); else c.fill();
 }
 // First pass (light): halo, trail and flames, under the bodies
 export function drawTrail(c, s, t, col, own, many) {
@@ -97,8 +101,9 @@ export function drawTrail(c, s, t, col, own, many) {
   h.unshift(s.x, s.y); if (h.length > long * 2) h.length = Math.max(4, long * 2) & ~1;
   const dim = s.echo ? 0.5 : 1, hot = s.mul >= 1.9;
   glow(c, s.parried ? '#fff0a0' : hot ? GOLD : v.chill ? ICE : v.explode && !v.burn ? '#ff9a4a' : col, s.x, s.y, R * (hot ? 4 : 2.7) + 5, 0.6 * dim);
-  ribbon(c, h, R * (v.near ? 1.5 - Math.min(0.9, s.far / 420) : v.level ? 0.5 : v.tints.length > 1 ? 1.25 : 0.95), col, 0.55 * dim);
-  const T = v.tints; if (!T.length) { if (!v.grow) ribbon(c, h, R * 0.42, '#ffe9c8', 0.7 * dim); } else { c.globalCompositeOperation = 'source-over'; for (let i = 0; i < T.length; i++) ribbon(c, h, R * (T.length > 1 ? 0.36 : 0.55), T[i], 0.9 * dim, (i - (T.length - 1) / 2) * R * 0.85); c.globalCompositeOperation = 'lighter'; }
+  const full = many > 28, st = full ? 6 : 2;   // a crowded stage gets one strand per shot, in turn, instead of all of them
+  if (!full || !v.tints.length) ribbon(c, h, R * (v.near ? 1.5 - Math.min(0.9, s.far / 420) : v.level ? 0.5 : v.tints.length > 1 ? 1.25 : 0.95), col, 0.55 * dim, 0, st);
+  const T = v.tints; if (!T.length) { if (!v.grow && !full) ribbon(c, h, R * 0.42, '#ffe9c8', 0.7 * dim); } else if (full) { ribbon(c, h, R * 0.95, s.id % 3 ? col : T[s.id % T.length], 0.6 * dim, 0, st); } else { c.globalCompositeOperation = 'source-over'; for (let i = 0; i < T.length; i++) ribbon(c, h, R * (T.length > 1 ? 0.36 : 0.55), T[i], 0.9 * dim, (i - (T.length - 1) / 2) * R * 0.85); c.globalCompositeOperation = 'lighter'; }
   if (v.copy && !s.echo && h.length > 12) { const k = R / R0, im = bodyOf(v, col, true); c.globalAlpha = 0.7; for (const q of [6, 12]) if (h.length > q + 1) c.drawImage(im, h[q] - MID * k, h[q + 1] - MID * k, BOX * k, BOX * k); }
   if (v.weave && h.length > 8) { c.lineWidth = Math.max(1.4, R * 0.24); c.strokeStyle = '#ffcf6a'; for (const q of [0, Math.PI]) { c.globalAlpha = 0.8; c.beginPath(); for (let i = 0; i < h.length - 2; i += 2) { const dx = h[i] - h[i + 2], dy = h[i + 1] - h[i + 3], d = Math.hypot(dx, dy) || 1, k = Math.sin(t * 40 - i * 0.55 + q) * R * 1.25; c.lineTo(h[i] - dy / d * k, h[i + 1] + dx / d * k); } c.stroke(); } }
   if (v.level) { c.globalAlpha = 0.4 * dim; c.strokeStyle = '#fff'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - s.vx / sp * Math.min(s.far, 190), s.y - s.vy / sp * Math.min(s.far, 190)); c.stroke(); }
@@ -124,7 +129,7 @@ export function drawTrail(c, s, t, col, own, many) {
   if (v.hook && own && many < 14 && !s.gen && !s.parried) { const mx = (own.x + s.x) / 2, my = (own.y + s.y) / 2 + 26 - Math.min(22, s.far * 0.03); c.globalCompositeOperation = 'source-over'; c.strokeStyle = '#d9cbb8'; c.globalAlpha = 0.75; c.lineWidth = 1.8; c.beginPath(); c.moveTo(own.x, own.y - 4); c.quadraticCurveTo(mx, my, s.x, s.y); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; }
 }
 // Second pass: the solid body
-export function drawShot(c, s, t, col) {
+export function drawShot(c, s, t, col, crowd) {
   const R = s.r;
   if (s.bag) { bag(c, s.x, s.y, 15); return; }
   const v = s.dart ? PLAIN : traitsOf(s.S);
@@ -132,7 +137,7 @@ export function drawShot(c, s, t, col) {
   const im = bodyOf(v, col, s.echo || s.inside), spin = SPIN[v.form], k = R / R0, q = s.squash ? clamp(1 - (t - s.squash) / 0.14, 0, 1) : 0;
   c.save(); c.translate(s.x, s.y); if (q) c.scale(s.sa ? 1 + q * 0.45 : 1 - q * 0.4, s.sa ? 1 - q * 0.4 : 1 + q * 0.45);
   c.rotate(spin && !v.hook && !v.homing ? t * spin * (s.vx < 0 ? -1 : 1) + s.id : Math.atan2(s.vy, s.vx)); c.drawImage(im, -MID * k, -MID * k, BOX * k, BOX * k); c.restore();
-  if (v.explode && !v.burn) { const f = 0.6 + 0.4 * Math.sin(t * 60 + s.id); c.globalCompositeOperation = 'lighter'; glow(c, '#ffd070', s.x - s.vx * 0.0009 * R, s.y - s.vy * 0.0009 * R, R * 1.5 * f, 0.9); c.globalCompositeOperation = 'source-over'; }
+  if (v.explode && !v.burn && !crowd) { const f = 0.6 + 0.4 * Math.sin(t * 60 + s.id); c.globalCompositeOperation = 'lighter'; glow(c, '#ffd070', s.x - s.vx * 0.0009 * R, s.y - s.vy * 0.0009 * R, R * 1.5 * f, 0.9); c.globalCompositeOperation = 'source-over'; }
   if (s.shard) { c.strokeStyle = '#d9ffff'; c.lineWidth = 1.5; const a = Math.atan2(s.vy, s.vx); c.beginPath(); c.moveTo(s.x + Math.cos(a) * R * 1.7, s.y + Math.sin(a) * R * 1.7); c.lineTo(s.x - Math.cos(a) * R * 2, s.y - Math.sin(a) * R * 2); c.stroke(); }
   if (s.parried) { c.strokeStyle = '#fff2a8'; c.lineWidth = 2.2; c.globalAlpha = 0.9; disc(c, s.x, s.y, R + 4 + Math.sin(t * 30) * 1.5); c.stroke(); c.globalAlpha = 1; }
 }

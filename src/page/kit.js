@@ -21,3 +21,12 @@ export function sprite(key, w, h, paint) { let o = store.get(key); if (!o) { if 
 export const orb = color => sprite('orb' + color, 96, 96, c => { const g = c.createRadialGradient(48, 48, 1, 48, 48, 48); g.addColorStop(0, color); g.addColorStop(0.22, alpha(color, 0.55)); g.addColorStop(0.55, alpha(color, 0.16)); g.addColorStop(1, alpha(color, 0)); c.fillStyle = g; c.fillRect(0, 0, 96, 96); });
 export const puff = color => sprite('puff' + color, 96, 96, c => { const r = rng(9); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = 48 + Math.cos(a) * 17 * r(), y = 48 + Math.sin(a) * 17 * r(), R = 18 + r() * 12, g = c.createRadialGradient(x, y - 4, 1, x, y, R); g.addColorStop(0, alpha(color, 0.5)); g.addColorStop(0.6, alpha(color, 0.22)); g.addColorStop(1, alpha(color, 0)); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } });
 export const glow = (c, color, x, y, r, a = 1) => { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(orb(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = g; };
+
+// One shared picture for all small particles: drawing hundreds of bits from the same source is far quicker than from many
+const CELL = 64, SIDE = 16; let atlas = null, cells = new Map();
+export function cell(key, paint) {
+  let n = cells.get(key); if (n === undefined) { if (!atlas) atlas = canvas(CELL * SIDE, CELL * SIDE); if (cells.size >= SIDE * SIDE) { cells.clear(); atlas.getContext('2d').clearRect(0, 0, CELL * SIDE, CELL * SIDE); } n = cells.size; cells.set(key, n); const g = atlas.getContext('2d'); g.save(); g.beginPath(); g.rect((n % SIDE) * CELL + 1, ((n / SIDE) | 0) * CELL + 1, CELL - 2, CELL - 2); g.clip(); g.translate((n % SIDE) * CELL + CELL / 2, ((n / SIDE) | 0) * CELL + CELL / 2); paint(g); g.restore(); }
+  return n;
+}
+export const drawCell = (c, n, x, y, w, h) => c.drawImage(atlas, (n % SIDE) * CELL + 0.5, ((n / SIDE) | 0) * CELL + 0.5, CELL - 1, CELL - 1, x, y, w, h);
+export const forgetCells = () => { atlas = null; cells.clear(); };

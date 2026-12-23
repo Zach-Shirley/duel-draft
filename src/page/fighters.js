@@ -1,6 +1,6 @@
 // Draws the duelists. The body, cloak, mask and pistol all change with the build.
 // figure() paints one duelist anywhere (stage, menu, card pictures); duelist() adds movement from the live duel.
-import { TAU, INK, rr, disc, poly, grad, ball, mix, alpha, glow, rand, clamp } from './kit.js';
+import { canvas, TAU, INK, rr, disc, poly, grad, ball, mix, alpha, glow, rand, clamp } from './kit.js';
 import { add } from './fx.js';
 import { traitsOf, FIRE, ICE, VIOLET, GOLD, MINT, BLOOD } from './shots.js';
 const BODY = 1.2;                       // drawn a little larger than the hit box, so near misses feel fair
@@ -147,7 +147,7 @@ export function figure(c, q) {
   // front arm and pistol
   if (S && q.armed !== false) {
     const kick = q.recoil || 0; c.save(); c.translate(face * 2, -27 + breathe); c.rotate((q.aim || 0) - face * kick * 0.12); if (face < 0) c.scale(1, -1); c.translate(-kick * 3.2, 0);
-    c.strokeStyle = '#3a1828'; c.lineWidth = 5.4; c.beginPath(); c.moveTo(0, 1); c.quadraticCurveTo(5, 5, 10, 4); c.stroke(); gun(c, v, S, { recoil: kick, wait: q.wait }); c.fillStyle = '#f3ddca'; c.strokeStyle = INK; c.lineWidth = 1.2; disc(c, 10.5, 4, 3.1); c.fill(); c.stroke(); c.restore();
+    c.strokeStyle = '#3a1828'; c.lineWidth = 5.4; c.beginPath(); c.moveTo(0, 1); c.quadraticCurveTo(5, 5, 10, 4); c.stroke(); if (q.guns) stampGun(c, q.guns, v, S, kick, q.wait); else gun(c, v, S, { recoil: kick, wait: q.wait }); c.fillStyle = '#f3ddca'; c.strokeStyle = INK; c.lineWidth = 1.2; disc(c, 10.5, 4, 3.1); c.fill(); c.stroke(); c.restore();
   }
   if (q.glide) { c.fillStyle = grad(c, 0, -96, 0, -68, lite, col); c.strokeStyle = INK; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-face * 4, -70); c.lineTo(-face * 4, -24); c.stroke(); c.beginPath(); c.arc(0, -68, 27, Math.PI, 0); for (let i = 3; i > 0; i--) c.quadraticCurveTo(-27 + i * 18 - 9, -75, -27 + (i - 1) * 18, -68); c.fill(); c.stroke(); c.beginPath(); for (const x of [-9, 9]) { c.moveTo(0, -95); c.quadraticCurveTo(x, -90, x, -70); } c.stroke(); }
 }
@@ -162,6 +162,22 @@ function cape(c, p, i, t, a, b, L, k) {
   c.fillStyle = g; c.beginPath(); for (const [x, y] of A) c.lineTo(x, y); c.lineTo(e.x + (e.x - tail[n - 2].x) * 0.7, e.y + (e.y - tail[n - 2].y) * 0.7); for (let j = n - 1; j >= 0; j--) c.lineTo(B[j][0], B[j][1]); c.closePath(); c.fill(); c.strokeStyle = alpha(INK, 0.6); c.lineWidth = 1.2; if (!b.vanishing_act) c.stroke();
   if (b.vanishing_act) { c.fillStyle = '#fff'; for (let j = 1; j < n; j++) { const s = 1 + (Math.sin(t * 6 + j * 2) + 1) * 0.7; c.fillRect(tail[j].x - s / 2 + Math.sin(j * 9) * 4 * k, tail[j].y - s / 2, s, s); } }
   if (b.barbed_cloak) { c.fillStyle = '#e9e2ea'; for (const [E, s] of [[A, 1], [B, -1]]) for (let j = 2; j < n; j += 2) { const [x, y] = E[j], dx = x - tail[j].x, dy = y - tail[j].y, d = Math.hypot(dx, dy) || 1; poly(c, [x + dy / d * 3 * k, y - dx / d * 3 * k, x + dx / d * 8 * k, y + dy / d * 8 * k, x - dy / d * 3 * k, y + dx / d * 3 * k]); c.fill(); } }
+}
+
+// A duelist wearing many cards is hundreds of small shapes. They are painted on a sheet of their own, every third frame, and stamped.
+const PW = 190, PH = 160, OX = 95, OY = 124;
+// The pistol keeps one picture per pose, since shot cards pile most of their detail onto it
+function stampGun(c, guns, v, S, kick, wait) {
+  const key = Math.round(Math.min(kick, 2.6) * 2.5) + '|' + Math.round(clamp(wait ?? 2, 0, 1.2) * 5); let g = guns[key];
+  if (!g) { g = guns[key] = canvas(330, 210); const x = g.getContext('2d'); x.scale(3, 3); x.translate(25, 35); x.lineJoin = x.lineCap = 'round'; gun(x, v, S, { recoil: kick, wait }); }
+  c.drawImage(g, -25, -35, 110, 70);
+}
+function dressed(c, a, look, i) {
+  const m = c.getTransform(), k = Math.min(2.4, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4); let q = a.sheet;
+  if (!q || q.k !== k) { q = a.sheet = canvas(Math.ceil(PW * k), Math.ceil(PH * k)); q.k = k; q.g = q.getContext('2d', { willReadFrequently: true }); q.face = 0; }
+  if (a.gunsFor !== look.S) { a.gunsFor = look.S; a.guns = {}; } look.guns = a.guns;
+  if ((q.n = (q.n || i) + 1) % 3 === 0 || q.face !== look.face) { const g = q.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, q.width, q.height); g.setTransform(k, 0, 0, k, OX * k, OY * k); g.globalAlpha = 1; figure(g, look); q.face = look.face; }
+  c.drawImage(q, -OX, -OY, PW, PH);
 }
 
 export function duelist(c, p, i, t, looks) {
@@ -182,7 +198,8 @@ export function duelist(c, p, i, t, looks) {
   if ((p.dashT > 0 || (b.running_shot && Math.abs(p.vx) > 330) || p.slamming) && !(a.gh > t)) { a.gh = t + 0.035; const q = { x: p.x, y: p.y + p.hh, k, L, face: p.face }; add({ k: 'do', x: q.x, y: q.y, t: 0.2, fn: (g, u) => { g.globalAlpha = u * 0.42; g.fillStyle = q.L.color; g.save(); g.translate(q.x, q.y); g.scale(q.k, q.k); g.beginPath(); g.ellipse(0, -21, 12, 17, 0, 0, TAU); g.ellipse(q.face * 2, -42, 12, 13, 0, 0, TAU); g.fill(); g.restore(); } }); }
   cape(c, p, i, t, a, b, L, k);
   c.save(); c.translate(p.x, p.y + p.hh); c.scale(k * (1 - a.sq * 0.8), k * (1 + a.sq)); c.rotate(a.lean * (p.on ? 1 : 0.7));
-  figure(c, { b, v, S, color: L.color, mask: L.mask, face: p.face, aim: p.aim - a.lean * (p.on ? 1 : 0.7), vx: p.vx, vy: p.on ? 0 : p.vy, run: a.run, amp: a.amp, dir: Math.sign(p.vx) || 1, air: !p.on, wall: !p.on && p.wall ? p.wall : 0, recoil, hurt, flash: p.flash > 0, low, spare: p.understudy, wait: p.sinceShot, glide: p.gliding, ready: p.parryCd <= 0, mending: S.mend && p.hurtT > 2.5 && p.hp < p.maxHp, blink: (t + i * 1.7) % 3.4 < 0.12, t });
+  const look = { b, v, S, color: L.color, mask: L.mask, face: p.face, aim: p.aim - a.lean * (p.on ? 1 : 0.7), vx: p.vx, vy: p.on ? 0 : p.vy, run: a.run, amp: a.amp, dir: Math.sign(p.vx) || 1, air: !p.on, wall: !p.on && p.wall ? p.wall : 0, recoil, hurt, flash: p.flash > 0, low, spare: p.understudy, wait: p.sinceShot, glide: p.gliding, ready: p.parryCd <= 0, mending: S.mend && p.hurtT > 2.5 && p.hp < p.maxHp, blink: (t + i * 1.7) % 3.4 < 0.12, t };
+  if (p.ids && p.ids.length > 5) dressed(c, a, look, i); else figure(c, look);
   c.restore();
   if (p.flash > 0) { c.globalCompositeOperation = 'lighter'; glow(c, '#ffffff', p.x, p.y - 4, 46 * k, clamp(p.flash / 0.12, 0, 1) * 0.8); c.globalCompositeOperation = 'source-over'; }
   c.globalAlpha = 1;

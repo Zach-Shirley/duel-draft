@@ -1,5 +1,6 @@
 // Painted sets. Each arena has its own palette and backdrop, painted once per size into offscreen canvases.
 import { W, H } from '../rules/arenas.js';
+import { surface } from './props.js';
 const T = (sky, mid, low, flat, lamp, wood, set) => ({ sky, mid, low, flat, lamp, wood, set });
 // sky glow, middle, edge, painted-flat colour, lamp colour, [platform top, platform body, platform foot, trim], backdrop
 export const THEMES = {
@@ -47,11 +48,11 @@ export function paintFar(arena, scale) {
   c.save(); SETS[t.set](c, t, r); c.restore(); c.globalAlpha = 1;
   // haze: pushes the set back so shots and fighters stay the brightest things on screen
   c.fillStyle = lin(c, 0, H, t.low + '66', t.mid + '99', t.low + 'ee'); c.fillRect(0, 0, W, H);
-  for (const [x, a] of [[230, 0.3], [1050, -0.3], [640, 0]]) { c.save(); c.translate(x, -30); c.rotate(-a); c.fillStyle = lin(c, 0, 760, t.lamp + '38', t.lamp + '00'); c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(165, 780); c.lineTo(-165, 780); c.fill(); c.restore(); }
+  for (const [x, a] of [[230, 0.3], [1050, -0.3], [640, 0]]) { c.save(); c.translate(x, -30); c.rotate(-a); c.fillStyle = lin(c, 0, 760, t.lamp + '1e', t.lamp + '00'); c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(165, 780); c.lineTo(-165, 780); c.fill(); c.restore(); }
   const v = c.createRadialGradient(W / 2, H / 2, 330, W / 2, H / 2, 800); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
   return o;
 }
-export function slab(c, t, s, moving) {
+export function slab(c, t, s, moving, arena) {
   const { x, y, w, h } = s, [top, body, foot, trim] = t.wood;
   if (s.thin) {
     c.fillStyle = 'rgba(0,0,0,.28)'; rr(c, x + 5, y + 9, w - 6, h, 7); c.fill(); c.fillStyle = lin(c, y, y + h, trim, top, foot); rr(c, x, y, w, h, 6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5; for (let i = x + 30; i < x + w - 10; i += 30) { c.beginPath(); c.moveTo(i, y + 3); c.lineTo(i, y + h - 1); c.stroke(); }
@@ -61,6 +62,7 @@ export function slab(c, t, s, moving) {
   c.fillStyle = lin(c, y, y + Math.max(h, 40), top, body, foot); rr(c, x, y, w, h, Math.min(11, h / 2)); c.fill();
   c.save(); rr(c, x, y, w, h, Math.min(11, h / 2)); c.clip();
   c.strokeStyle = 'rgba(0,0,0,.24)'; c.lineWidth = 2; for (let i = x + 44; i < x + w - 12; i += 44) { c.beginPath(); c.moveTo(i, y + 9); c.lineTo(i, y + h); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.05)'; for (let j = y + 30; j < y + h; j += 26) { c.beginPath(); c.moveTo(x, j); c.lineTo(x + w, j + 3); c.stroke(); }
+  if (arena) { let q = Math.round(x * 7 + y * 13 + w) >>> 0; surface(c, arena, t, s, () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296); }
   if (h >= 36 && w >= 90) { // hanging trim along the front
     c.fillStyle = body; c.strokeStyle = trim; c.lineWidth = 2.5; const n = Math.max(2, Math.round(w / 62)), k = w / n; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x + i * k, y + 8); c.quadraticCurveTo(x + (i + 0.5) * k, y + 34, x + (i + 1) * k, y + 8); c.fill(); c.stroke(); c.fillStyle = trim; c.beginPath(); c.arc(x + i * k, y + 11, 3.2, 0, 7); c.fill(); c.fillStyle = body; }
   }
@@ -72,7 +74,7 @@ export function paintNear(arena, scale) {
   const t = THEMES[arena.id], o = document.createElement('canvas'); o.width = Math.round((W + PAD.x * 2) * scale); o.height = Math.round((H + PAD.top + PAD.bottom) * scale); const c = o.getContext('2d'); c.scale(scale, scale); c.translate(PAD.x, PAD.top);
   // posts under wide platforms, down to the pit
   for (const s of arena.solids) if (!s.thin && !s.move && !s.turn && !s.hp && !s.hot && s.w > 90 && s.h < 130) for (const q of s.w > 400 ? [0.12, 0.5, 0.88] : [0.25, 0.75]) { c.fillStyle = lin(c, s.y + s.h, H + 40, t.wood[2], t.low); c.fillRect(s.x + s.w * q - 9, s.y + s.h - 6, 18, H); }
-  for (const s of arena.solids) if (!s.move && !s.turn && !s.hp && !s.hot) slab(c, t, s);
+  for (const s of arena.solids) if (!s.move && !s.turn && !s.hp && !s.hot) slab(c, t, s, false, arena);
   return o;
 }
 // Heads in the front rows. Drawn over the bottom edge; they bob when something happens.

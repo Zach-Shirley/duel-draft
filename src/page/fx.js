@@ -1,8 +1,15 @@
 // Particles, numbers, shake. Two passes: ordinary paint, then light that adds up.
-import { TAU, INK, rand, puff, orb, clamp } from './kit.js';
+import { TAU, INK, rand, puff, orb, clamp, cell, drawCell } from './kit.js';
+// Small particles are stamped from ready-made pictures: hundreds of separate shapes a frame are slow on a laptop's graphics chip
+const dot = c => cell('d' + c, g => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); });
+const streak = c => cell('l' + c, g => { const k = g.createLinearGradient(-31, 0, 31, 0); k.addColorStop(0, 'rgba(0,0,0,0)'); k.addColorStop(0.5, c); k.addColorStop(1, c); g.fillStyle = k; g.beginPath(); g.moveTo(-31, 0); g.quadraticCurveTo(10, -30, 24, -30); g.quadraticCurveTo(31, 0, 24, 30); g.quadraticCurveTo(10, 30, -31, 0); g.fill(); });
+const starPic = (c, n) => cell('s' + n + c, g => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const r = 21.4 * (i % 2 ? 0.24 : i % n === 0 ? 1.45 : 0.8), a = i / n * Math.PI; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); });
+const flakePic = c => cell('f' + c, g => { g.strokeStyle = c; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(-Math.cos(a) * 26, -Math.sin(a) * 26); g.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); } g.stroke(); });
+const softPic = c => cell('p' + c, g => { const im = puff(c); g.drawImage(im, -31, -31, 62, 62); });
+const stamp = (c, n, x, y, r) => drawCell(c, n, x - r, y - r, r * 2, r * 2);
 export const juice = { shake: 0, flash: 0, cheer: 0, kx: 0, ky: 0 };
 export const pops = [];
-const live = [], LIMIT = 460;
+const live = [], LIMIT = 340;
 export const busy = () => live.length / LIMIT;
 export function clearFx() { live.length = pops.length = 0; juice.shake = juice.flash = juice.cheer = juice.kx = juice.ky = 0; }
 const KIND = { glow: 1, line: 1, ring: 1, star: 1, ember: 1, home: 1, smoke: 0, tri: 0, chip: 0, flake: 1, drop: 0, half: 0, shell: 0, dust: 0, do: 0, fire: 1 };
@@ -27,15 +34,15 @@ export function drawFx(c, lit) {
     if (q.lit !== +lit) continue; const u = q.t / q.m, R = q.r; c.globalAlpha = Math.min(1, u * 1.6);
     switch (q.k) {
       case 'glow': c.globalAlpha = u; { const r = R * (0.6 + 0.4 * u); c.drawImage(orb(q.c), q.x - r, q.y - r, r * 2, r * 2); } break;
-      case 'ember': c.fillStyle = q.c; c.beginPath(); c.arc(q.x, q.y, R * u, 0, TAU); c.fill(); break;
-      case 'dust': c.fillStyle = q.c; c.globalAlpha = u * 0.55; c.beginPath(); c.arc(q.x, q.y, R * (1.3 - u * 0.5), 0, TAU); c.fill(); break;
-      case 'line': c.strokeStyle = q.c; c.lineWidth = R * u; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * 0.034, q.y - q.vy * 0.034); c.stroke(); break;
+      case 'ember': stamp(c, dot(q.c), q.x, q.y, R * u); break;
+      case 'dust': c.globalAlpha = u * 0.55; stamp(c, dot(q.c), q.x, q.y, R * (1.3 - u * 0.5)); break;
+      case 'line': { const l = Math.hypot(q.vx, q.vy) * 0.034 + R; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); drawCell(c, streak(q.c), -l, -R * u * 0.75, l + R * u * 0.5, R * u * 1.5); c.restore(); break; }
       case 'ring': { const k = 1 - Math.pow(u, 2.2); c.strokeStyle = q.c; c.lineWidth = Math.max(0.6, q.w * u); c.globalAlpha = Math.min(1, u * 1.3); c.beginPath(); if (q.flat) c.ellipse(q.x, q.y, R * (q.from + (1 - q.from) * k), R * (q.from + (1 - q.from) * k) * q.flat, q.a, 0, TAU); else c.arc(q.x, q.y, R * (q.from + (1 - q.from) * k), 0, TAU); c.stroke(); break; }
-      case 'star': { c.fillStyle = q.c; c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.beginPath(); const n = q.n || 6; for (let i = 0; i < n * 2; i++) { const r = R * (0.35 + 0.65 * u) * (i % 2 ? 0.24 : i % n === 0 ? 1.45 : 0.8), a = i / n * Math.PI; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); c.restore(); break; }
-      case 'fire': case 'smoke': { const r = R * (1.7 - u * 0.9); c.globalAlpha = Math.min(1, u * 1.2) * (q.o || 0.8); c.drawImage(puff(q.c), q.x - r, q.y - r, r * 2, r * 2); break; }
-      case 'home': c.fillStyle = q.c; c.globalAlpha = 1; c.beginPath(); c.arc(q.x, q.y, R, 0, TAU); c.fill(); break;
+      case 'star': { c.save(); c.translate(q.x, q.y); c.rotate(q.a); stamp(c, starPic(q.c, q.n || 6), 0, 0, R * (0.35 + 0.65 * u) * 1.5); c.restore(); break; }
+      case 'fire': case 'smoke': { const r = R * (1.7 - u * 0.9); c.globalAlpha = Math.min(1, u * 1.2) * (q.o || 0.8); if (r < 60) stamp(c, softPic(q.c), q.x, q.y, r); else c.drawImage(puff(q.c), q.x - r, q.y - r, r * 2, r * 2); break; }
+      case 'home': c.globalAlpha = 1; stamp(c, dot(q.c), q.x, q.y, R); break;
       case 'drop': c.fillStyle = q.c; { const a = Math.atan2(q.vy, q.vx); c.beginPath(); c.arc(q.x, q.y, R, a - 1.6, a + 1.6); c.lineTo(q.x - Math.cos(a) * R * 2.4, q.y - Math.sin(a) * R * 2.4); c.fill(); } break;
-      case 'flake': c.strokeStyle = q.c; c.lineWidth = Math.max(1, R * 0.28); c.beginPath(); for (let i = 0; i < 3; i++) { const a = q.a + i * Math.PI / 3; c.moveTo(q.x - Math.cos(a) * R, q.y - Math.sin(a) * R); c.lineTo(q.x + Math.cos(a) * R, q.y + Math.sin(a) * R); } c.stroke(); break;
+      case 'flake': c.save(); c.translate(q.x, q.y); c.rotate(q.a); stamp(c, flakePic(q.c), 0, 0, R * 1.2); c.restore(); break;
       case 'do': q.fn(c, u, q); break;
       default: c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.fillStyle = q.c;
         if (q.k === 'tri') { c.beginPath(); c.moveTo(R * 1.5, 0); c.lineTo(-R * 0.7, R * 0.6); c.lineTo(-R * 0.4, -R * 0.7); c.fill(); }

@@ -8,7 +8,7 @@ import { save, store, wipe } from './save.js';
 import { icon } from './icons.js';
 import * as snd from './sound.js';
 import * as inp from './input.js';
-import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, setBuilds, drawMask, toWorld, TEAM } from './draw.js';
+import { initDraw, draw, drawIdle, effects, resetDraw, pace, setLooks, setBuilds, drawMask, toWorld, TEAM } from './draw.js';
 import { picture, duo, AW, AH } from './art.js';
 import { RIVALS, BOT_LOOK } from './rivals.js';
 import { touchOnly, upright, initTouch, showTouch, clearTouch, fillScreen, leaveFull } from './touch.js';
@@ -231,7 +231,7 @@ function padUi() { for (const { n, k } of inp.padMenu()) { snd.wake(); if (k ===
 let last = 0, acc = 0, idleT = 0, duoT = 0;
 function frame(now) {
   if (document.hidden) { requestAnimationFrame(frame); return; }
-  const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; padUi(); const fighting = ['intro', 'fight', 'after'].includes(mode);
+  if (mode === 'fight' && last) pace(now - last); const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; padUi(); const fighting = ['intro', 'fight', 'after'].includes(mode);
   if (fighting && byTouch() && upright()) pause(); showTouch(fighting && byTouch() && !upright(), fighting && touchOnly);
   if (mode === 'lost') { requestAnimationFrame(frame); return; }
   if (G && G.st && mode !== 'paused' && mode !== 'menu') {
