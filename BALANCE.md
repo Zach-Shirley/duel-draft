@@ -37,20 +37,22 @@ Grapeshot + Deep Pockets has been between 66% and 70% in five separate measureme
 
 ## Ladder
 
-How often a computer player beats each rival, 20 matches each, so read these as rough.
+How often a computer player beats each rival on the first try, 30 matches each (60 for the old ladder), so read these as rough. The newcomer is a stand-in for a weak player: half a second to react, wide aim, almost no parries, random cards. It is still a computer, not a person.
 
-| Rival | Level 2 | Level 3 | Level 4 |
-|---|---|---|---|
-| 1. Pim | 90% | 100% | 100% |
-| 2. Dorrit | 95% | 100% | 100% |
-| 3. Old Bram | 45% | 100% | 100% |
-| 4. Vesper | 50% | 75% | 95% |
-| 5. The Usher | 30% | 55% | 90% |
-| 6. Marrow | 5% | 50% | 65% |
-| 7. Fennel | 0% | 5% | 60% |
-| 8. Baroness Quill | 0% | 25% | 30% |
-| 9. Jester Null | 0% | 5% | 10% |
-| 10. The Director | 0% | 0% | 10% |
+| Rival | Newcomer, old ladder | Newcomer now | Level 1 | Level 2 | Level 3 | Level 4 |
+|---|---|---|---|---|---|---|
+| 1. Pim | 28% | 97% | 100% | 100% | 100% | 100% |
+| 2. Dorrit | 28% | 87% | 97% | 100% | 100% | 100% |
+| 3. Old Bram | 5% | 33% | 57% | 93% | 100% | 100% |
+| 4. Vesper | 3% | 17% | 33% | 73% | 97% | 97% |
+| 5. The Usher | 0% | 0% | 27% | 63% | 87% | 97% |
+| 6. Marrow | not run | 0% | 3% | 47% | 90% | 90% |
+| 7. Fennel | not run | 0% | 0% | 13% | 47% | 80% |
+| 8. Baroness Quill | not run | 0% | 0% | 0% | 17% | 43% |
+| 9. Jester Null | not run | 0% | 0% | 0% | 30% | 37% |
+| 10. The Director | not run | 0% | 0% | 0% | 7% | 23% |
+
+The first two duels are now played to 3 against a new Beginner level, which holds fire for about the first 2.5 seconds. Most later rivals dropped one level. After a loss to the rival you are on, your next try starts with an extra card (two after a second loss). With one extra card the newcomer beats The Usher 22% of the time instead of 0%, and Marrow 10%.
 
 ## What changed
 
@@ -64,5 +66,8 @@ How often a computer player beats each rival, 20 matches each, so read these as 
    - A second Grapeshot *lowered* total damage by 40%, and a second Bloodhound by 30%. Both are now one to a player. The Shotgun Rush and Homing Swarm builds were rewritten to match, so their earlier numbers are for a different build.
    - Rubber Rounds bounced mines away from the wall they should stick to. Mines now stick at once.
    - Thick Air softens hits a little less, which brought Fortress from 67% to 57%. Close Quarters, Running Shot and Roller Skates raised.
+
+7. Shots are now drawn and hit at a size that follows their damage, so everything was measured again. No card numbers were changed. Cards now win 40.7% (Long View) to 58.9% (Copycat), builds 35.0% to 65.8% (Homing Swarm, inside the margin), and an average round takes 12.4 s, down from 13.0. The tables above are from before this change.
+8. The ladder was made easier at the start, as shown above.
 
 Raw tables are in `results/`, numbered in order.

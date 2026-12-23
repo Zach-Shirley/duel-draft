@@ -6,7 +6,7 @@ A one-against-one platform duel for the browser. Fight a short round with pistol
 
 ![A duel on the carousel](sheets/duel.jpg)
 
-**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads; phones by touch, held sideways. Balance is measured with computer players only: every card wins between 41% and 59%, and every themed build between 35% and 66%. Coming back in a short match is harder than planned. [All targets and results](BALANCE.md).
+**Status:** finished and playable. Desktop with a mouse and keyboard, or gamepads; phones by touch, held sideways. Balance is measured with computer players only: every card wins between 41% and 59%, and every themed build between 35% and 66%. Coming back in a short match is harder than planned. A simulated weak player used to win 28% of the first two ladder duels and now wins about 90%. [All targets and results](BALANCE.md).
 
 ## What is in it
 

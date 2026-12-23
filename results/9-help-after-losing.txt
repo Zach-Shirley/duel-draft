@@ -1,0 +1,16 @@
+extra opening cards: 1
+a newcomer player beats  1. Pim              91.7% of 60 matches
+a newcomer player beats  2. Dorrit          100.0% of 60 matches
+a newcomer player beats  3. Old Bram         40.0% of 60 matches
+a newcomer player beats  4. Vesper           25.0% of 60 matches
+a newcomer player beats  5. The Usher        21.7% of 60 matches
+a newcomer player beats  6. Marrow           10.0% of 60 matches
+(91 s to run)
+extra opening cards: 2
+a newcomer player beats  1. Pim              93.3% of 60 matches
+a newcomer player beats  2. Dorrit           95.0% of 60 matches
+a newcomer player beats  3. Old Bram         36.7% of 60 matches
+a newcomer player beats  4. Vesper           43.3% of 60 matches
+a newcomer player beats  5. The Usher        26.7% of 60 matches
+a newcomer player beats  6. Marrow            5.0% of 60 matches
+(120 s to run)
