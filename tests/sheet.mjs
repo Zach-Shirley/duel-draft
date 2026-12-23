@@ -35,4 +35,11 @@ try {
       });
     }); await put(pg, 'fighters');
   }
+  if (what === 'cards' || what === 'all') {
+    await pg.evaluate(async () => {
+      const u = p => new URL(p, location.href), P = await import(u('src/page/art.js')), { CARDS } = await import(u('src/rules/cards.js')), L = CARDS;
+      const cols = 9, k = 1, cw = 320 * k + 8, ch = 200 * k + 34, o = window.__sheet = document.createElement('canvas'); o.width = cols * cw; o.height = Math.ceil(L.length / cols) * ch; const c = o.getContext('2d'); c.fillStyle = '#14060a'; c.fillRect(0, 0, o.width, o.height); c.font = '600 19px system-ui';
+      L.forEach((q, i) => { const x = (i % cols) * cw + 4, y = ((i / cols) | 0) * ch + 4; if (P.hasArt(q.id)) c.drawImage(P.picture(q.id, 1), x, y, 320 * k, 200 * k); else { c.fillStyle = '#f0f'; c.fillRect(x, y, 100, 100); } c.fillStyle = '#fbeee2'; c.fillText(q.name, x + 6, y + 200 * k + 21); });
+    }); await put(pg, 'cards', 'jpeg');
+  }
 } finally { await br.close(); }

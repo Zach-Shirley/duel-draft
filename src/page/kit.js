@@ -7,9 +7,9 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); };
 export const disc = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
 export const poly = (c, p) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); };
-const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const full = h => (h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h), hex = h => [1, 3, 5].map(i => parseInt(full(h).slice(i, i + 2), 16));
 export const mix = (a, b, k) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
-export const alpha = (h, a) => h + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0');
+export const alpha = (h, a) => full(h) + Math.round(clamp(a, 0, 1) * 255).toString(16).padStart(2, '0');
 export function grad(c, x0, y0, x1, y1, ...stops) { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
 export function ball(c, x, y, r, ...stops) { const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
 export function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }

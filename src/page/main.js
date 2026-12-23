@@ -1,4 +1,4 @@
-import { CARDS, CARD, buildStats, cardLines } from '../rules/cards.js';
+import { CARDS, CARD, buildStats, cardLines, effectLines } from '../rules/cards.js';
 import { ARENAS, ARENA } from '../rules/arenas.js';
 import { createRound, step, DT } from '../rules/engine.js';
 import { makeBot, botThink, resetBot, choose, worksWith, LEVELS } from '../rules/bot.js';
@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import * as snd from './sound.js';
 import * as inp from './input.js';
 import { initDraw, draw, drawIdle, effects, resetDraw, setLooks, setBuilds, drawMask, toWorld, TEAM } from './draw.js';
+import { picture, duo, AW, AH } from './art.js';
 import { RIVALS, BOT_LOOK } from './rivals.js';
 import { touchOnly, upright, initTouch, showTouch, clearTouch, fillScreen, leaveFull } from './touch.js';
 
@@ -22,7 +23,7 @@ const solo = () => (touchOnly && !save.quick.device.startsWith('pad') ? 'touch' 
 const byTouch = () => !!G && G.dev.includes('touch');
 
 // ------------------------------------------------------------ screen helpers
-function show(html, clear) { screen.innerHTML = touchOnly ? html.replaceAll(' autofocus', '') : html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+function show(html, clear) { screen.innerHTML = touchOnly ? html.replaceAll(' autofocus', '') : html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); paintArt(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
 function hide() { screen.className = ''; screen.innerHTML = ''; }
 function toast(s) { toastEl.textContent = s; toastEl.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = ''; }, 2200); }
 function paintMasks() { screen.querySelectorAll('canvas[data-mask]').forEach(c => { const k = +c.dataset.big || 1; c.width = c.height = 144 * k; const x = c.getContext('2d'); x.translate(72 * k, 82 * k); drawMask(x, c.dataset.mask, c.dataset.color, +c.dataset.face || 1, 40 * k); }); }
@@ -31,15 +32,21 @@ screen.addEventListener('click', e => { snd.wake(); const b = e.target.closest('
 screen.addEventListener('change', e => { const b = e.target.closest('[data-ch]'); if (b) acts[b.dataset.ch]?.(b.type === 'checkbox' ? b.checked : b.value, b); });
 screen.addEventListener('input', e => { if (e.target.dataset.ch === 'volume') acts.volume(e.target.value); });
 
+// Card pictures are painted when they come into view, a few at a time, so a long list opens at once
+const seen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); if (!wanted.length) requestAnimationFrame(paintSome); wanted.push(e.target); } }, { rootMargin: '300px' }), wanted = [];
+function paintOne(c) { const k = +c.dataset.k; c.width = AW * k; c.height = AH * k; c.getContext('2d').drawImage(picture(c.dataset.art, k), 0, 0); }
+function paintSome() { const t = performance.now(); while (wanted.length && performance.now() - t < 9) { const c = wanted.shift(); if (c.isConnected) paintOne(c); } if (wanted.length) requestAnimationFrame(paintSome); }
+function paintArt() { seen.disconnect(); wanted.length = 0; screen.querySelectorAll('canvas[data-art]').forEach(c => (c.dataset.k > 1 ? paintOne(c) : seen.observe(c))); }
+const RARE = ['', 'Common', 'Uncommon', 'Rare'], calm = matchMedia('(prefers-reduced-motion:reduce)');
 function cardHtml(id, { key, build, tag = 'button', small, foot = '', unseen, attrs = '' } = {}) {
-  const c = CARD[id]; let lines;
+  const c = CARD[id]; let lines; const q = small ? 1 : 1.5;
   if (build) { const a = buildStats(build), b = buildStats([...build, id]); lines = compare(a, b, c); } else { const l = cardLines(c); lines = [...l.good.map(x => ['good', x]), ...l.bad.map(x => ['bad', x])]; }
   const mates = build ? worksWith(id).filter(x => build.includes(x)) : [];
-  return `<${tag} class="card ${c.kind} ${small ? 'small' : ''} ${unseen ? 'unseen' : ''}" ${attrs}><span class="hd"><span class="ic">${icon(id)}</span>${key ? `<span class="key">${key}</span>` : ''}</span><strong>${c.name}</strong>${c.text ? `<span class="tx">${c.text}</span>` : ''}${mates.length ? `<span class="pair">Works with your ${mates.slice(0, 2).map(x => CARD[x].name).join(' and ')}</span>` : ''}<ul>${lines.map(([k, s]) => `<li class="${k}">${s}</li>`).join('')}</ul>${foot}</${tag}>`;
+  return `<${tag} class="card ${c.kind} r${c.rare} ${small ? 'small' : ''} ${unseen ? 'unseen' : ''}" ${attrs}><span class="art"><canvas data-art="${id}" data-k="${q}" width="${AW}" height="${AH}"></canvas>${key ? `<span class="key">${key}</span>` : ''}<span class="gems" role="img" aria-label="${RARE[c.rare]}" title="${RARE[c.rare]}">${'<i></i>'.repeat(c.rare)}</span></span><span class="bd"><strong>${c.name}</strong>${c.text ? `<span class="tx">${c.text}</span>` : ''}${mates.length ? `<span class="pair">Works with ${mates.slice(0, 2).map(x => CARD[x].name).join(', ')}</span>` : ''}<ul>${lines.map(([k, s]) => `<li class="${k}">${s}</li>`).join('')}</ul>${foot}</span></${tag}>`;
 }
 const SHOW = { hp: ['Health', 1, 0], dmg: ['Damage', 1, 0], count: ['Shots at once', 1, 0], ammo: ['Ammo', 1, 0], reload: ['Reload', -1, 1, 's'], fireGap: ['Time between shots', -1, 2, 's'], shotSpeed: ['Shot speed', 1, 0], shotSize: ['Shot size', 1, 0], range: ['Range', 1, 0, '%', 100], spread: ['Spread', -1, 0, '', 100], knock: ['Knockback', 1, 1, 'x'], parryCd: ['Parry cooldown', -1, 1, 's'], parryWin: ['Parry window', 1, 2, 's'], speed: ['Move speed', 1, 0], jump: ['Jump', 1, 0], airJumps: ['Air jumps', 1, 0], size: ['Body size', -1, 0, '%', 100] };
 function compare(a, b, c) {
-  const out = []; for (const k in SHOW) { if (!(k in c.add) && !(k in c.mul)) continue; const [n, dir, dp, u = '', m = 1] = SHOW[k], f = v => (v * m).toFixed(dp) + u; if (f(a[k]) === f(b[k])) { out.push(['dim', `${n} already at its limit`]); continue; } out.push([(b[k] - a[k]) * dir > 0 ? 'good' : 'bad', `${n} ${f(a[k])} → ${f(b[k])}`]); }
+  const e = effectLines(c), out = [...e.good.map(x => ['good', x]), ...e.bad.map(x => ['bad', x])]; for (const k in SHOW) { if (!(k in c.add) && !(k in c.mul)) continue; const [n, dir, dp, u = '', m = 1] = SHOW[k], f = v => (v * m).toFixed(dp) + u; if (f(a[k]) === f(b[k])) { out.push(['dim', `${n} already at its limit`]); continue; } out.push([(b[k] - a[k]) * dir > 0 ? 'good' : 'bad', `${n} ${f(a[k])} → ${f(b[k])}`]); }
   return out.sort((x, y) => (x[0] === 'bad') - (y[0] === 'bad'));
 }
 const count = ids => { const m = new Map(); for (const id of ids) m.set(id, (m.get(id) || 0) + 1); return [...m]; };
@@ -51,8 +58,11 @@ function home() {
   const s = save.going;
   show(`<div class="wrap home"><div><h1>Duel Draft</h1><p>Two duelists, one stage. Lose a round and you draft an upgrade. Cards stack until it gets silly.</p>
   <div class="menu">${s ? `<button class="main" data-do="resume" autofocus>Continue duel (${s.score[0]}–${s.score[1]})</button>` : ''}<button class="${s ? '' : 'main'}" data-do="ladder" ${s ? '' : 'autofocus'}>Solo ladder</button><button data-do="quick">Quick duel</button><button data-do="two">Two players</button><button data-do="cards">Card collection</button><button data-do="lab">Card lab</button><div class="row"><button data-do="help">How to play</button><button data-do="settings">Settings</button></div></div></div>
-  <div class="duo">${maskTag('plain', TEAM[0], 'data-big="2"')}${maskTag('fox', TEAM[1], 'data-big="2" data-face="-1"')}</div></div>`);
+  <canvas class="duo" width="640" height="420" aria-hidden="true"></canvas></div>`);
 }
+// Title screen: the two duelists change builds every few seconds
+const DUOS = ['roller_skates running_shot slow_burn', 'big_presence thick_coat cannonball', 'spring_heels light_feet hair_trigger', 'barbed_cloak riposte powder_keg', 'parasol moon_set twin_barrel', 'glass_bell stitches grapeshot', 'watch_lantern long_guard mortar', 'cold_snap wall_lizard deep_pockets', 'understudy shove_off heavy_slug', 'copycat vanishing_act bloodhound'].map(x => x.split(' '));
+function paintDuo(now) { const el = screen.querySelector('canvas.duo'); if (!el || !el.offsetWidth) return; const c = el.getContext('2d'), t = calm.matches ? 1 : now / 1000, n = Math.floor(t / 3.2), g = c.createRadialGradient(320, 220, 10, 320, 220, 205); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 640, 420); g.addColorStop(0, 'rgba(216,54,74,.35)'); g.addColorStop(1, 'rgba(216,54,74,0)'); c.fillStyle = g; c.fillRect(0, 0, 640, 420); c.setTransform(2, 0, 0, 2, 0, 0); duo(c, [DUOS[(n + (n % 2)) % 10], DUOS[(n + 1 - (n % 2) + 4) % 10]], t); }
 function ladder() {
   backTo = home; const n = save.ladder;
   show(`<div class="wrap"><h2>Solo ladder</h2><p class="dim">Beat each rival to meet the next. First to ${RULES.target} rounds. Losing costs nothing: try again.</p><div class="rivals">${RIVALS.map((r, i) => `<button class="rival ${i === n ? 'on' : ''}" data-do="rival" data-v="${i}" ${i > n ? 'disabled' : ''} ${i === Math.min(n, 9) ? 'autofocus' : ''}>${maskTag(r.mask, r.color)}<span>${i + 1}. ${r.name}</span><small>${i < n ? 'Beaten' : i > n ? 'Locked' : LEVELS[r.level].name}</small></button>`).join('')}</div>
@@ -146,16 +156,28 @@ function draft(who) {
   const first = m.round === 0, both = `<div class="builds">${[0, 1].map(i => `<div class="panel"><b style="color:${G.looks[i].color}">${esc(G.names[i])}</b> <span class="dim">${m.score[i]} won</span>${m.builds[i].length ? chips(m.builds[i]) : '<p class="dim">No cards yet</p>'}</div>`).join('')}</div>`;
   if (bot) {
     const id = choose(offer, m.builds[who], m.builds[1 - who], G.rng, LEVELS[G.level].draft, G.style); G.botPick = id;
-    show(`<div class="wrap" style="text-align:center"><h2>${esc(G.names[who])} drafts ${CARD[id].name}</h2><p class="dim" style="margin:0 auto">${first ? 'Opening card' : 'Chosen from ' + offer.length}</p><div class="cards">${cardHtml(id, { tag: 'div', build: m.builds[who] })}</div><button class="main" data-do="botOk" autofocus>Fight</button></div>`, true); return;
+    show(`<div class="wrap" style="text-align:center"><h2>${esc(G.names[who])} drafts ${CARD[id].name}</h2><p class="dim" style="margin:0 auto">${first ? 'Opening card' : 'Chosen from ' + offer.length}</p><div class="cards deal">${cardHtml(id, { tag: 'div', build: m.builds[who], attrs: fly.firstChild ? 'style="--i:4"' : '' })}</div><button class="main" data-do="botOk" autofocus>Fight</button></div>`, true); return;
   }
   const human2 = G.dev[0] && G.dev[1];
-  show(`<div class="wrap" style="text-align:center"><h2 style="color:${G.looks[who].color}">${human2 ? esc(G.names[who]) + ', pick' : 'Pick'} ${first ? 'your opening card' : 'an upgrade'}</h2><p class="dim" style="margin:0 auto">${first ? 'After this, only the loser of a round drafts. ' : `Score ${m.score[0]}–${m.score[1]}. ${offer.length > RULES.offer ? 'You are behind, so you get an extra choice. ' : ''}`}${G.dev[who] === 'touch' ? 'Tap a card.' : `Click a card or press 1–${offer.length}.`}</p><div class="cards">${offer.map((id, i) => cardHtml(id, { key: G.dev[who] === 'touch' ? '' : i + 1, build: m.builds[who], attrs: `data-do="take" data-v="${i}"` })).join('')}</div>${both}</div>`, true);
+  show(`<div class="wrap" style="text-align:center"><h2 style="color:${G.looks[who].color}">${human2 ? esc(G.names[who]) + ', pick' : 'Pick'} ${first ? 'your opening card' : 'an upgrade'}</h2><p class="dim" style="margin:0 auto">${first ? 'After this, only the loser of a round drafts. ' : `Score ${m.score[0]}–${m.score[1]}. ${offer.length > RULES.offer ? 'Behind, so one extra choice. ' : ''}`}${G.dev[who] === 'touch' ? 'Tap a card.' : `Click a card or press 1–${offer.length}.`}</p><div class="cards deal">${offer.map((id, i) => cardHtml(id, { key: G.dev[who] === 'touch' ? '' : i + 1, build: m.builds[who], attrs: `data-do="take" data-v="${i}" style="--i:${i}"` })).join('')}</div>${both}</div>`, true);
   G.ready = performance.now() + (G.dev[who] === 'touch' ? 600 : 250);   // thumbs may still be tapping Fire
+}
+// The picked card flies up to its owner's build; the others drop away. Decoration only: the match has already moved on.
+const fly = document.createElement('div'); fly.id = 'fly'; $('#stage').append(fly);
+function flyCards(i, side) {
+  const all = [...screen.querySelectorAll('.cards.deal .card')]; fly.textContent = ''; if (!all.length || calm.matches || !fly.animate) return; const box = fly.getBoundingClientRect(), port = innerHeight > innerWidth;
+  const items = all.map((el, n) => ({ n, el, r: el.getBoundingClientRect() })).filter(q => q.r.bottom > 0 && q.r.top < innerHeight);
+  for (const { n, el, r } of items) {
+    const d = document.createElement('div'); d.className = el.className.replace('sel', '') + ' flying'; d.append(...el.childNodes); d.style.cssText = `left:${r.left - box.left}px;top:${r.top - box.top}px;width:${r.width}px;height:${r.height}px`; fly.append(d); let a;
+    if (n === i) { const tx = (side ? box.width * 0.86 : box.width * 0.14) - (r.left - box.left + r.width / 2), ty = box.height * (port ? 0.05 : 0.1) - (r.top - box.top + r.height / 2); d.classList.add('won'); a = d.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-14px) scale(1.13)', opacity: 1, offset: 0.3, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: `translate(${tx}px,${ty}px) scale(.1) rotate(${side ? 9 : -9}deg)`, opacity: 0.7 }], { duration: 640, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+    else a = d.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${60 + n * 12}px) rotate(${(n - i) * 7}deg) scale(.9)`, opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = () => { d.remove(); if (n === i) { const c = [...hud.querySelectorAll(`.side${side} .chip`)].at(-1); c?.animate([{ transform: 'scale(2.1)', filter: 'brightness(2.2)' }, { transform: 'none', filter: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' }); } };
+  }
 }
 function take(i) {
   if (mode !== 'draft' || !G.offer || performance.now() < (G.ready || 0)) return; const m = G.m, id = G.bots[G.who] ? G.botPick : G.offer[i]; if (!id) return;
   pick(m, G.who, id); m.picks.shift(); if (!G.bots[G.who] && G.kind !== 'lab') { const r = save.cards[id] ||= [0, 0]; r[0]++; }
-  G.offer = null; snd.play('pick'); next();
+  G.offer = null; snd.play('pick'); flyCards(G.bots[G.who] ? 0 : i, G.who); next();
 }
 function finish() {
   mode = 'end'; const m = G.m, w = m.winner, human2 = G.dev[0] && G.dev[1], won = !human2 && w === 0;
@@ -206,7 +228,7 @@ function sel(d) { const c = [...screen.querySelectorAll('.card')]; G.sel = (G.se
 function padUi() { for (const { n, k } of inp.padMenu()) { snd.wake(); if (k === 'start') mode === 'paused' ? acts.unpause() : pause(); else if (mode === 'draft' && G.offer) { if (G.bots[G.who]) { if (k === 'ok') take(0); } else { const d = G.dev[G.who]; if (d.startsWith('pad') && +d.slice(3) !== n) continue; k === 'ok' ? take(G.sel) : sel(k === 'left' ? -1 : 1); } } else if (screen.className) { const b = [...screen.querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement); if (k === 'ok') document.activeElement?.click?.(); else if (b.length) b[(i + (k === 'left' ? -1 : 1) + b.length) % b.length].focus(); } } }
 
 // ------------------------------------------------------------ the clock: rules at 60 a second, drawing at most once per step
-let last = 0, acc = 0, idleT = 0;
+let last = 0, acc = 0, idleT = 0, duoT = 0;
 function frame(now) {
   if (document.hidden) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now; padUi(); const fighting = ['intro', 'fight', 'after'].includes(mode);
@@ -216,6 +238,7 @@ function frame(now) {
     acc += dt; let n = 0; while (acc >= DT - 0.001 && n < 5) { acc -= DT; n++; tick(); } if (n === 5) acc = 0;
     if (n && G && G.st && mode !== 'menu') paint(n * DT);
   } else if (mode !== 'paused' && now - idleT > 100) { idleT = now; drawIdle(idleArena, 0.1); }
+  if (mode === 'menu' && !G && now - duoT > 30) { duoT = now; paintDuo(now); }
   requestAnimationFrame(frame);
 }
 function paint(dt) {

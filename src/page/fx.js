@@ -7,7 +7,8 @@ export const busy = () => live.length / LIMIT;
 export function clearFx() { live.length = pops.length = 0; juice.shake = juice.flash = juice.cheer = juice.kx = juice.ky = 0; }
 const KIND = { glow: 1, line: 1, ring: 1, star: 1, ember: 1, home: 1, smoke: 0, tri: 0, chip: 0, flake: 1, drop: 0, half: 0, shell: 0, dust: 0, do: 0, fire: 1 };
 // q: { k, x, y, vx, vy, t (seconds), r, c, g (gravity), drag, a (angle), s (spin), w, to }
-export function add(q) { if (live.length >= LIMIT && q.t < 1) return; q.m = q.t; q.vx ||= 0; q.vy ||= 0; q.r ||= 3; q.a ||= 0; q.s ||= 0; q.lit = KIND[q.k]; live.push(q); }
+let still = false; export const quiet = v => { still = v; };      // card pictures use the same code without leaving sparks on the stage
+export function add(q) { if (still || live.length >= LIMIT && q.t < 1) return; q.m = q.t; q.vx ||= 0; q.vy ||= 0; q.r ||= 3; q.a ||= 0; q.s ||= 0; q.lit = KIND[q.k]; live.push(q); }
 export function spray(n, x, y, v, q, a = 0, wide = TAU) { n = Math.round(n * (busy() > 0.7 ? 0.4 : 1)); for (let i = 0; i < n; i++) { const an = a + rand(-wide / 2, wide / 2), s = v * rand(0.25, 1); add({ ...q, x, y, vx: Math.cos(an) * s, vy: Math.sin(an) * s, r: (q.r || 3) * rand(0.55, 1.1), t: q.t * rand(0.6, 1.1), a: rand(0, TAU), s: q.s ? rand(-q.s, q.s) : 0 }); } }
 export const ring = (x, y, r, c, t = 0.3, w = 6, from = 0.2) => add({ k: 'ring', x, y, r, c, t, w, from });
 export function moveFx(dt) {
