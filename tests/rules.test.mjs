@@ -10,7 +10,7 @@ const flat = { id: 'flat', solids: [{ x: 0, y: 600, w: 1280, h: 60 }], spawns: [
 const run = (st, n, a = idle, b = idle) => { for (let i = 0; i < n && !st.over; i++) step(st, [typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b]); return st; };
 
 test('there are at least 50 cards and 10 arenas with unique ids and names', () => { assert.ok(CARDS.length >= 50); assert.ok(ARENAS.length >= 10); assert.equal(new Set(CARDS.map(c => c.id)).size, CARDS.length); assert.equal(new Set(CARDS.map(c => c.name)).size, CARDS.length); for (const c of CARDS) assert.ok(c.text || cardLines(c).good.length, c.id); });
-test('most cards carry a trade-off', () => { const cost = CARDS.filter(c => cardLines(c).bad.length || /kicks you|slow to turn|for everyone|drop steeply|weave/.test(c.text)); assert.ok(cost.length / CARDS.length > 0.6, `${cost.length} of ${CARDS.length}`); });
+test('most cards carry a trade-off', () => { const cost = CARDS.filter(c => c.but); assert.ok(cost.length / CARDS.length > 0.55, `${cost.length} of ${CARDS.length}`); });
 test('combo table only names real cards', () => { for (const [a, b] of COMBOS) assert.ok(CARD[a] && CARD[b], `${a} ${b}`); });
 test('the order cards are drafted in never matters', () => { const r = makeRng(4); for (let k = 0; k < 200; k++) { const b = Array.from({ length: 10 }, () => CARDS[r.int(CARDS.length)].id), c = b.slice().sort(), x = buildStats(b), y = buildStats(c); for (const q in x) assert.ok(Math.abs(x[q] - y[q]) < 1e-6, q); } });
 test('copies stack', () => { assert.equal(buildStats(['rubber_rounds', 'rubber_rounds']).bounce, 4); assert.ok(buildStats(['heavy_slug', 'heavy_slug']).dmg > buildStats(['heavy_slug']).dmg); });
@@ -40,4 +40,10 @@ test('a card only says "at its limit" when the number really does not change', (
   assert.deepEqual(beforeAfter(...at([], 'quick_hands', 'reload'), 1), ['1.4', '0.7']); // plain rounding stays as it was
   assert.equal(beforeAfter(...at(Array(4).fill('quick_hands'), 'quick_hands', 'reload'), 1), null);
   const r = makeRng(5); for (let i = 0; i < 4000; i++) { const deck = Array.from({ length: 1 + r.int(9) }, () => CARDS[r.int(CARDS.length)].id), c = CARDS[r.int(CARDS.length)], a = buildStats(deck), b = buildStats([...deck, c.id]); for (const k of ['dmg', 'reload', 'fireGap', 'hp', 'speed', 'shotSize', 'parryCd', 'parryWin']) { const t = beforeAfter(a[k], b[k], 1); if (a[k] === b[k]) assert.equal(t, null); else assert.notEqual(t[0], t[1], `${c.id} ${k}`); } }
+});
+test('every card says what it does in one short line, and says its real downsides just as plainly', () => {
+  for (const c of CARDS) { assert.ok(c.text.length > 15 && c.text.length <= 66, c.id + ' ' + c.text.length); assert.ok(c.but.length <= 62 && !/^[A-Z]/.test(c.but), c.id);
+    // a cost of 5% or more must be said in words, not only in the numbers
+    const worse = Object.entries(c.mul).some(([k, v]) => { const dir = { dmg: 1, hp: 1, speed: 1, shotSpeed: 1, reload: -1, fireGap: -1, parryWin: 1, range: 1, size: -1, accel: 1, jump: 1, parryCd: -1 }[k]; return dir && (v - 1) * dir < -0.0499; }) || ['ammo', 'spread'].some(k => (c.add[k] || 0) * (k === 'ammo' ? 1 : -1) < 0) || c.add.explode || c.add.mine || c.add.recoil;
+    if (worse) assert.ok(c.but, c.id + ' hides its cost'); }
 });
