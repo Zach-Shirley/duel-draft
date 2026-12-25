@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { CARDS, CARD, buildStats, cardLines } from '../src/rules/cards.js';
+import { CARDS, CARD, buildStats, cardLines, beforeAfter } from '../src/rules/cards.js';
 import { ARENAS, ARENA, W, H } from '../src/rules/arenas.js';
 import { createRound, step, hurt, BURST_CAP, DT } from '../src/rules/engine.js';
 import { makeBot, botThink, resetBot, COMBOS, LEVELS } from '../src/rules/bot.js';
@@ -33,3 +33,11 @@ test('bots do not depend on the other side\'s inputs', () => { const mk = () => 
 test('only the loser drafts, with an extra choice when two behind', () => { const m = createMatch({ seed: 3 }); assert.deepEqual(m.picks, [0, 1]); m.picks.length = 0; roundDone(m, 0); assert.deepEqual(m.picks, [1]); assert.equal(offerFor(m, 1).length, RULES.offer); m.picks.length = 0; roundDone(m, 0); assert.equal(offerFor(m, 1).length, RULES.behindOffer); assert.equal(new Set(offerFor(m, 1)).size, RULES.behindOffer); for (let i = 0; i < 9 && !m.over; i++) roundDone(m, 0); assert.ok(m.over); assert.equal(m.winner, 0); });
 test('capped cards stop being offered', () => { const m = createMatch({ seed: 3 }); pick(m, 0, 'understudy'); pick(m, 0, 'understudy'); for (let i = 0; i < 300; i++) assert.ok(!offerFor(m, 0).includes('understudy')); });
 test('every arena appears before any repeats', () => { const m = createMatch({ seed: 8 }); assert.equal(new Set(ARENAS.map(() => nextArena(m).id)).size, ARENAS.length); });
+test('a card only says "at its limit" when the number really does not change', () => {
+  const at = (deck, id, k) => { const a = buildStats(deck)[k], b = buildStats([...deck, id])[k]; return [a, b]; };
+  assert.deepEqual(beforeAfter(...at([], 'sleight_of_hand', 'reload'), 1), ['1.35', '1.42']);
+  assert.deepEqual(beforeAfter(...at([], 'falling_props', 'reload'), 1), ['1.35', '1.42']);
+  assert.deepEqual(beforeAfter(...at([], 'quick_hands', 'reload'), 1), ['1.4', '0.7']); // plain rounding stays as it was
+  assert.equal(beforeAfter(...at(Array(4).fill('quick_hands'), 'quick_hands', 'reload'), 1), null);
+  const r = makeRng(5); for (let i = 0; i < 4000; i++) { const deck = Array.from({ length: 1 + r.int(9) }, () => CARDS[r.int(CARDS.length)].id), c = CARDS[r.int(CARDS.length)], a = buildStats(deck), b = buildStats([...deck, c.id]); for (const k of ['dmg', 'reload', 'fireGap', 'hp', 'speed', 'shotSize', 'parryCd', 'parryWin']) { const t = beforeAfter(a[k], b[k], 1); if (a[k] === b[k]) assert.equal(t, null); else assert.notEqual(t[0], t[1], `${c.id} ${k}`); } }
+});

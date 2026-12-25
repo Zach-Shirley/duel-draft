@@ -117,6 +117,14 @@ export function buildStats(ids) {
   return s;
 }
 
+// Two values of one number as text, with extra decimals when rounding would make a real change look like none.
+// Null when the card really changes nothing, because the number is already at its limit.
+export function beforeAfter(a, b, dp, m = 1) {
+  if (Math.abs(a - b) < 1e-9) return null;
+  let d = dp; while (d < 6 && (a * m).toFixed(d) === (b * m).toFixed(d)) d++;
+  return [(a * m).toFixed(d), (b * m).toFixed(d)];
+}
+
 // Plain-language lines made from the real numbers, so the text can never drift from the rules.
 const LABEL = {
   hp: ['health', 1], speed: ['move speed', 1], jump: ['jump strength', 1], airJumps: ['air jump', 1], size: ['body size', -1],

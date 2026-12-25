@@ -1,4 +1,4 @@
-import { CARDS, CARD, buildStats, cardLines, effectLines } from '../rules/cards.js';
+import { CARDS, CARD, buildStats, cardLines, effectLines, beforeAfter } from '../rules/cards.js';
 import { ARENAS, ARENA } from '../rules/arenas.js';
 import { createRound, step, DT } from '../rules/engine.js';
 import { makeBot, botThink, resetBot, choose, worksWith, LEVELS } from '../rules/bot.js';
@@ -46,7 +46,7 @@ function cardHtml(id, { key, build, tag = 'button', small, foot = '', unseen, at
 }
 const SHOW = { hp: ['Health', 1, 0], dmg: ['Damage', 1, 0], count: ['Shots at once', 1, 0], ammo: ['Ammo', 1, 0], reload: ['Reload', -1, 1, 's'], fireGap: ['Time between shots', -1, 2, 's'], shotSpeed: ['Shot speed', 1, 0], shotSize: ['Shot size', 1, 0], range: ['Range', 1, 0, '%', 100], spread: ['Spread', -1, 0, '', 100], knock: ['Knockback', 1, 1, 'x'], parryCd: ['Parry cooldown', -1, 1, 's'], parryWin: ['Parry window', 1, 2, 's'], speed: ['Move speed', 1, 0], jump: ['Jump', 1, 0], airJumps: ['Air jumps', 1, 0], size: ['Body size', -1, 0, '%', 100] };
 function compare(a, b, c) {
-  const e = effectLines(c), out = [...e.good.map(x => ['good', x]), ...e.bad.map(x => ['bad', x])]; for (const k in SHOW) { if (!(k in c.add) && !(k in c.mul)) continue; const [n, dir, dp, u = '', m = 1] = SHOW[k], f = v => (v * m).toFixed(dp) + u; if (f(a[k]) === f(b[k])) { out.push(['dim', `${n} already at its limit`]); continue; } out.push([(b[k] - a[k]) * dir > 0 ? 'good' : 'bad', `${n} ${f(a[k])} → ${f(b[k])}`]); }
+  const e = effectLines(c), out = [...e.good.map(x => ['good', x]), ...e.bad.map(x => ['bad', x])]; for (const k in SHOW) { if (!(k in c.add) && !(k in c.mul)) continue; const [n, dir, dp, u = '', m = 1] = SHOW[k], t = beforeAfter(a[k], b[k], dp, m); if (!t) { out.push(['dim', `${n} already at its limit`]); continue; } out.push([(b[k] - a[k]) * dir > 0 ? 'good' : 'bad', `${n} ${t[0]}${u} → ${t[1]}${u}`]); }
   return out.sort((x, y) => (x[0] === 'bad') - (y[0] === 'bad'));
 }
 const count = ids => { const m = new Map(); for (const id of ids) m.set(id, (m.get(id) || 0) + 1); return [...m]; };
@@ -200,7 +200,7 @@ function finish() {
   show(`<div class="wrap" style="text-align:center"><h1 style="color:${G.looks[w].color}">${human2 || !won ? esc(G.names[w]) + ' wins' : 'You win'}</h1><p style="margin:0 auto">${m.score[0]}–${m.score[1]} over ${m.round} rounds${G.kind === 'ladder' && won && !nextR ? '. That is the whole ladder.' : ''}</p><div class="builds" style="text-align:left">${[0, 1].map(i => `<div class="panel"><b style="color:${G.looks[i].color}">${G.names[i] === 'You' ? 'Your' : esc(G.names[i]) + '’s'} build</b>${chips(m.builds[i])}<div class="lines" style="margin-top:8px">${count(m.builds[i]).map(([id, n]) => `<span>${CARD[id].name}${n > 1 ? ' ×' + n : ''}</span>`).join('') || '<span class="dim">No cards</span>'}</div></div>`).join('')}</div><div class="row" style="justify-content:center;margin-top:20px">${nextR ? `<button class="main" data-do="rival" data-v="${G.rival + 1}" autofocus>Face ${nextR.name}</button>` : ''}<button class="${nextR ? '' : 'main'}" data-do="again" ${nextR ? '' : 'autofocus'}>Rematch</button><button data-do="leave">${G.kind === 'lab' ? 'Card lab' : G.kind === 'ladder' ? 'Ladder' : 'Menu'}</button></div></div>`, true);
 }
 function pause() {
-  if (!['fight', 'intro', 'after'].includes(mode)) return; G.was = mode; mode = 'paused'; inp.clearHeld(); clearTouch(); backTo = pauseScreen; pauseScreen(); snd.sleep();
+  if (!['fight', 'intro', 'after'].includes(mode)) return; G.was = mode; mode = 'paused'; inp.clearHeld(); clearTouch(); if (G.st) draw(G.st, 0, { quiet: true }); /* the same picture without its big words */ backTo = pauseScreen; pauseScreen(); snd.sleep();
 }
 function pauseScreen() {
   if (byTouch() && upright()) { show(`<div class="wrap narrow turn"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 8h20a4 4 0 0 1 4 4v40a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4zM29 50h6M54 24c4 5 4 12 0 17M54 41l1-6M54 41l-6-1"/></svg><h2>Turn your phone sideways</h2><p class="dim">The duel is paused. If the picture does not turn, switch off your phone's rotation lock.</p><div class="row"><button data-do="quit">Leave duel</button></div></div>`, true); return; }
