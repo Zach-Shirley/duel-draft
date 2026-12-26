@@ -47,3 +47,10 @@ test('every card says what it does in one short line, and says its real downside
     const worse = Object.entries(c.mul).some(([k, v]) => { const dir = { dmg: 1, hp: 1, speed: 1, shotSpeed: 1, reload: -1, fireGap: -1, parryWin: 1, range: 1, size: -1, accel: 1, jump: 1, parryCd: -1 }[k]; return dir && (v - 1) * dir < -0.0499; }) || ['ammo', 'spread'].some(k => (c.add[k] || 0) * (k === 'ammo' ? 1 : -1) < 0) || c.add.explode || c.add.mine || c.add.recoil;
     if (worse) assert.ok(c.but, c.id + ' hides its cost'); }
 });
+test('Return Ticket brings a shot back even after it leaves the stage', () => {
+  const st = createRound({ arena: { id: 'pit', solids: [{ x: 300, y: 600, w: 200, h: 60 }, { x: 780, y: 600, w: 200, h: 60 }], spawns: [[480, 576], [900, 576]] }, builds: [['return_ticket'], []] });
+  run(st, 40); for (let i = 0; i < 60 && !st.shots.length; i++) step(st, [{ ...idle, aim: 0.5, fire: true }, idle]);
+  const s0 = st.shots[0]; Object.assign(s0, { x: 640, y: H + 20, vx: 0, vy: 900 }); let out = false, back = false;
+  for (let i = 0; i < 400; i++) { step(st, [idle, idle]); for (const s of st.shots) { if (s.y > H + 40) out = true; else if (out) back = true; } }
+  assert.ok(out, 'the shot left the stage'); assert.ok(back, 'and came back'); assert.equal(st.shots.length, 0, 'and ended');
+});

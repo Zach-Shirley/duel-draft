@@ -23,8 +23,8 @@ const solo = () => (touchOnly && !save.quick.device.startsWith('pad') ? 'touch' 
 const byTouch = () => !!G && G.dev.includes('touch');
 
 // ------------------------------------------------------------ screen helpers
-function show(html, clear) { tip.className = tipKey = ''; screen.innerHTML = touchOnly ? html.replaceAll(' autofocus', '') : html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); paintArt(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
-function hide() { screen.className = ''; screen.innerHTML = ''; }
+function show(html, clear) { binding = null; tip.className = tipKey = ''; screen.innerHTML = touchOnly ? html.replaceAll(' autofocus', '') : html; screen.className = 'on' + (clear ? ' clear' : ''); screen.scrollTop = 0; paintMasks(); paintArt(); const f = screen.querySelector('[autofocus]'); if (f) f.focus({ preventScroll: true }); }
+function hide() { binding = null; screen.className = ''; screen.innerHTML = ''; }
 function toast(s) { toastEl.textContent = s; toastEl.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.className = ''; }, 2200); }
 function paintMasks() { screen.querySelectorAll('canvas[data-mask]').forEach(c => { const k = +c.dataset.big || 1; c.width = c.height = 144 * k; const x = c.getContext('2d'); x.translate(72 * k, 82 * k); drawMask(x, c.dataset.mask, c.dataset.color, +c.dataset.face || 1, 40 * k); }); }
 const maskTag = (m, color, extra = '') => `<canvas data-mask="${m}" data-color="${color}" ${extra}></canvas>`;
@@ -231,7 +231,7 @@ function labSave() { save.lab = { side: lab.side, b: lab.b, level: lab.level }; 
 
 inp.setKeyHandler(e => {
   snd.wake();
-  if (binding) { if (e.code !== 'Escape') { const [d, a] = binding; save.keys[d] = { ...(save.keys[d] || {}), [a]: e.code }; store(); } binding = null; settings(); return true; }
+  if (binding) { if (e.code === 'KeyM' || e.code === 'KeyP') { toast('M mutes and P pauses. Pick another key.'); return true; } if (e.code !== 'Escape') { const [d, a] = binding; save.keys[d] = { ...(save.keys[d] || {}), [a]: e.code }; store(); } binding = null; settings(); return true; }
   if (e.repeat) return false;
   if (e.code === 'KeyM' && mode !== 'draft') { save.mute = !save.mute; snd.level(); store(); toast(save.mute ? 'Muted' : 'Sound on'); return true; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'paused') acts.unpause(); else if (mode === 'menu' && screen.className) (G ? home : backTo)(); else pause(); return true; }

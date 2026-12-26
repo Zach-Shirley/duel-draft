@@ -425,7 +425,7 @@ function stepShot(st, s, mx, my) {
   for (let k = 0; k < n; k++) {
     const px = s.x, py = s.y; s.x += mx; s.y += my;
     if (hitPlayers(st, s) || s.dead) return;
-    if (s.y > H + 40 || s.y < -420) { s.S.boomerang && !s.gen && !s.back ? (s.back = 1) : (s.dead = true); return; }
+    if (!s.back && (s.y > H + 40 || s.y < -420)) { s.S.boomerang && !s.gen ? (s.back = 1) : (s.dead = true); return; }
     const wr = Math.min(s.r, 7);
     // turrets can be shot
     for (const t of st.turrets) if (t.owner !== s.owner && Math.abs(s.x - t.x) < 16 + s.r && Math.abs(s.y - t.y) < 18 + s.r) { t.hp -= s.dmg; st.ev.push({ k: 'spark', x: s.x, y: s.y }); s.dead = true; return; }
