@@ -67,7 +67,7 @@ Balance history: [BALANCE.md](BALANCE.md). Raw results are in `results/`.
 
 ## Tested, and not
 
-Balance was measured again after shot sizes changed, over 3,600 simulated rounds; see [BALANCE.md](BALANCE.md). On a laptop with built-in Intel graphics at 1920x1080, an ordinary or late fight takes about 7 ms a frame. The most crowded fight that could be built, 18 cards each and over 130 shots, takes about 21 ms. Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, a real phone (touch is tested in Chromium with simulated fingers), Safari and Firefox, the sound by ear, and how hard it feels to a person.
+Balance was measured again after shot sizes changed, over 3,600 simulated rounds; see [BALANCE.md](BALANCE.md). On a laptop with built-in Intel graphics at 1920x1080, an ordinary or late fight takes about 7 ms a frame. The most crowded fight that could be built, 18 cards each and over 130 shots, takes about 21 ms. Since then the rings around hits and portals are drawn from ready-made pictures, which took about a third off a frame full of portals and did not change one full of explosions (old and new drawn in turns on a busy laptop). Rule tests and a scripted run through the page in Chromium pass. Not tested yet: real gamepads, a real phone (touch is tested in Chromium with simulated fingers), Safari and Firefox, the sound by ear, and how hard it feels to a person.
 
 ## Credits
 

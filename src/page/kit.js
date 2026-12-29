@@ -29,4 +29,17 @@ export function cell(key, paint) {
   return n;
 }
 export const drawCell = (c, n, x, y, w, h) => c.drawImage(atlas, (n % SIDE) * CELL + 0.5, ((n / SIDE) | 0) * CELL + 0.5, CELL - 1, CELL - 1, x, y, w, h);
-export const forgetCells = () => { atlas = null; cells.clear(); };
+export const forgetCells = () => { atlas = null; cells.clear(); rims = null; rows.clear(); };
+// Rings from a shared picture: outlines drawn one by one were the slowest thing in a crowded fight. Each colour and shape gets a row with every line width,
+// painted once on first use, because painting between draws makes the browser copy the whole picture. False when the picture is full: draw an outline instead.
+const RIM = 52, BOX = 128, WIDTHS = 16, ROWS = 24, THICK = 0.42, STEP = Math.log(1.3); let rims = null; const rows = new Map();
+export function drawRing(c, col, x, y, r, w, flat, a) {
+  if (w > r * THICK) return false; const f = flat ? Math.round(flat * 20) / 20 : 1, key = col + f; let n = rows.get(key);
+  if (n === undefined) {
+    if (rows.size >= ROWS) return false; if (!rims) rims = canvas(BOX * WIDTHS, BOX * ROWS); n = rows.size; rows.set(key, n); const g = rims.getContext('2d'); g.strokeStyle = col;
+    for (let i = 0; i < WIDTHS; i++) { g.lineWidth = THICK * Math.exp(-i * STEP) * RIM; g.beginPath(); g.ellipse((i + 0.5) * BOX, (n + 0.5) * BOX, RIM, RIM * f, 0, 0, TAU); g.stroke(); }
+  }
+  const i = Math.min(WIDTHS - 1, Math.round(Math.log(THICK * r / w) / STEP)), R = r * 63.5 / RIM, sx = i * BOX + 0.5, sy = n * BOX + 0.5, b = BOX - 1;
+  if (flat && a) { c.save(); c.translate(x, y); c.rotate(a); c.drawImage(rims, sx, sy, b, b, -R, -R, R * 2, R * 2); c.restore(); } else c.drawImage(rims, sx, sy, b, b, x - R, y - R, R * 2, R * 2);
+  return true;
+}

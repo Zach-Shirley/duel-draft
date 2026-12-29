@@ -1,5 +1,5 @@
 // Particles, numbers, shake. Two passes: ordinary paint, then light that adds up.
-import { TAU, INK, rand, puff, orb, clamp, cell, drawCell } from './kit.js';
+import { TAU, INK, rand, puff, orb, clamp, cell, drawCell, drawRing } from './kit.js';
 // Small particles are stamped from ready-made pictures: hundreds of separate shapes a frame are slow on a laptop's graphics chip
 const dot = c => cell('d' + c, g => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, 30, 0, TAU); g.fill(); });
 const streak = c => cell('l' + c, g => { const k = g.createLinearGradient(-31, 0, 31, 0); k.addColorStop(0, 'rgba(0,0,0,0)'); k.addColorStop(0.5, c); k.addColorStop(1, c); g.fillStyle = k; g.beginPath(); g.moveTo(-31, 0); g.quadraticCurveTo(10, -30, 24, -30); g.quadraticCurveTo(31, 0, 24, 30); g.quadraticCurveTo(10, 30, -31, 0); g.fill(); });
@@ -29,7 +29,7 @@ export function moveFx(dt) {
   live.length = n;
 }
 export function drawFx(c, lit) {
-  if (lit) c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  if (lit) c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const m = c.getTransform(), fine = 84 / Math.hypot(m.a, m.b);   // rings up to this size come from a ready-made picture without looking soft
   for (const q of live) {
     if (q.lit !== +lit) continue; const u = q.t / q.m, R = q.r; c.globalAlpha = Math.min(1, u * 1.6);
     switch (q.k) {
@@ -37,7 +37,7 @@ export function drawFx(c, lit) {
       case 'ember': stamp(c, dot(q.c), q.x, q.y, R * u); break;
       case 'dust': c.globalAlpha = u * 0.55; stamp(c, dot(q.c), q.x, q.y, R * (1.3 - u * 0.5)); break;
       case 'line': { const l = Math.hypot(q.vx, q.vy) * 0.034 + R; c.save(); c.translate(q.x, q.y); c.rotate(Math.atan2(q.vy, q.vx)); drawCell(c, streak(q.c), -l, -R * u * 0.75, l + R * u * 0.5, R * u * 1.5); c.restore(); break; }
-      case 'ring': { const k = 1 - Math.pow(u, 2.2); c.strokeStyle = q.c; c.lineWidth = Math.max(0.6, q.w * u); c.globalAlpha = Math.min(1, u * 1.3); c.beginPath(); if (q.flat) c.ellipse(q.x, q.y, R * (q.from + (1 - q.from) * k), R * (q.from + (1 - q.from) * k) * q.flat, q.a, 0, TAU); else c.arc(q.x, q.y, R * (q.from + (1 - q.from) * k), 0, TAU); c.stroke(); break; }
+      case 'ring': { const k = 1 - Math.pow(u, 2.2), r = R * (q.from + (1 - q.from) * k), w = Math.max(0.6, q.w * u); c.globalAlpha = Math.min(1, u * 1.3); if (r < fine && drawRing(c, q.c, q.x, q.y, r, w, q.flat, q.a)) break; c.strokeStyle = q.c; c.lineWidth = w; c.beginPath(); if (q.flat) c.ellipse(q.x, q.y, r, r * q.flat, q.a, 0, TAU); else c.arc(q.x, q.y, r, 0, TAU); c.stroke(); break; }
       case 'star': { c.save(); c.translate(q.x, q.y); c.rotate(q.a); stamp(c, starPic(q.c, q.n || 6), 0, 0, R * (0.35 + 0.65 * u) * 1.5); c.restore(); break; }
       case 'fire': case 'smoke': { const r = R * (1.7 - u * 0.9); c.globalAlpha = Math.min(1, u * 1.2) * (q.o || 0.8); if (r < 60) stamp(c, softPic(q.c), q.x, q.y, r); else c.drawImage(puff(q.c), q.x - r, q.y - r, r * 2, r * 2); break; }
       case 'home': c.globalAlpha = 1; stamp(c, dot(q.c), q.x, q.y, R); break;
