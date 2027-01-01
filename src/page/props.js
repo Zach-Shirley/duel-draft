@@ -1,7 +1,7 @@
 // The living part of a stage: a middle layer of scenery, spotlights that follow the duelists,
 // lamps that swing when something happens near them, and marks left by shots.
 import { W, H } from '../rules/arenas.js';
-import { TAU, canvas, sprite, rr, disc, poly, grad, ball, mix, alpha, glow, rand, rng } from './kit.js';
+import { TAU, canvas, sprite, rr, disc, poly, grad, ball, mix, alpha, glow, rand, rng, soft, laySoft } from './kit.js';
 import { add } from './fx.js';
 
 // ---------------------------------------------------------------- middle layer: frames the picture, never crosses the centre
@@ -77,7 +77,9 @@ const beamPic = col => sprite('beam' + col, 256, 512, c => { c.fillStyle = grad(
 export function drawLight(c, z) {
   c.save(); c.globalCompositeOperation = 'lighter';
   for (const b of beams) { const y0 = -70, d = Math.hypot(b.tx - b.x, b.ty - y0); c.save(); c.translate(b.x, y0); c.rotate(-Math.atan2(b.tx - b.x, b.ty - y0)); c.globalAlpha = 0.5; const w = 90 + d * 0.32; c.drawImage(beamPic(tone.lamp), -w / 2, 0, w, d * 1.32); c.restore(); glow(c, tone.lamp, b.tx, b.ty, 118, 0.2); }
-  for (const l of lights) glow(c, l.c, l.x, l.y, l.r, (l.t / l.T) ** 1.5 * 0.75);
+  const many = lights.length > 2, g = many ? soft(c, 'flares', 8) : c; if (many) g.globalCompositeOperation = 'lighter';
+  for (const l of lights) glow(g, l.c, l.x, l.y, l.r, (l.t / l.T) ** 1.5 * 0.75);
+  if (many) laySoft(c, 'flares', 8);
   c.restore();
 }
 export function drawLamps(c, t) {

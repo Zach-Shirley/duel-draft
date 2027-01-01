@@ -1,6 +1,6 @@
 // How a shot looks. Everything is read from the build's real numbers, so a card that changes a shot changes its picture.
 // One main form, then every other trait adds its own layer. The coloured rim is always exactly the size that hits.
-import { TAU, INK, sprite, orb, glow, ball, grad, disc, poly, mix, alpha, rand, clamp, rng } from './kit.js';
+import { TAU, INK, sprite, orb, glow, glint, ball, grad, disc, poly, mix, alpha, rand, clamp, rng } from './kit.js';
 import { add, spray, ring, busy } from './fx.js';
 
 export const FIRE = '#ff8b2e', ICE = '#bdeaff', VIOLET = '#b592ff', GOLD = '#ffd257', BLOOD = '#ff3352', MINT = '#6df7b4';
@@ -100,7 +100,7 @@ export function drawTrail(c, s, t, col, own, many) {
   const long = Math.min(24, 7 + (v.level ? 6 : 0) + (v.homing ? 6 : 0) + (v.far ? 3 + s.far / 90 : 0) + (v.good ? 4 : 0) + (v.weave ? 5 : 0) - (v.near ? s.far / 60 : 0) - (many > 40 ? 4 : 0));
   h.unshift(s.x, s.y); if (h.length > long * 2) h.length = Math.max(4, long * 2) & ~1;
   const dim = s.echo ? 0.5 : 1, hot = s.mul >= 1.9;
-  glow(c, s.parried ? '#fff0a0' : hot ? GOLD : v.chill ? ICE : v.explode && !v.burn ? '#ff9a4a' : col, s.x, s.y, R * (hot ? 4 : 2.7) + 5, 0.6 * dim);
+  (R < 16 ? glint : glow)(c, s.parried ? '#fff0a0' : hot ? GOLD : v.chill ? ICE : v.explode && !v.burn ? '#ff9a4a' : col, s.x, s.y, R * (hot ? 4 : 2.7) + 5, 0.6 * dim);
   const full = many > 28, st = full ? 6 : 2;   // a crowded stage gets one strand per shot, in turn, instead of all of them
   if (!full || !v.tints.length) ribbon(c, h, R * (v.near ? 1.5 - Math.min(0.9, s.far / 420) : v.level ? 0.5 : v.tints.length > 1 ? 1.25 : 0.95), col, 0.55 * dim, 0, st);
   const T = v.tints; if (!T.length) { if (!v.grow && !full) ribbon(c, h, R * 0.42, '#ffe9c8', 0.7 * dim); } else if (full) { ribbon(c, h, R * 0.95, s.id % 3 ? col : T[s.id % T.length], 0.6 * dim, 0, st); } else { c.globalCompositeOperation = 'source-over'; for (let i = 0; i < T.length; i++) ribbon(c, h, R * (T.length > 1 ? 0.36 : 0.55), T[i], 0.9 * dim, (i - (T.length - 1) / 2) * R * 0.85); c.globalCompositeOperation = 'lighter'; }

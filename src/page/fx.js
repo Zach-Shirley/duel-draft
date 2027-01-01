@@ -6,6 +6,7 @@ const streak = c => cell('l' + c, g => { const k = g.createLinearGradient(-31, 0
 const starPic = (c, n) => cell('s' + n + c, g => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++) { const r = 21.4 * (i % 2 ? 0.24 : i % n === 0 ? 1.45 : 0.8), a = i / n * Math.PI; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); });
 const flakePic = c => cell('f' + c, g => { g.strokeStyle = c; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.moveTo(-Math.cos(a) * 26, -Math.sin(a) * 26); g.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); } g.stroke(); });
 const softPic = c => cell('p' + c, g => { const im = puff(c); g.drawImage(im, -31, -31, 62, 62); });
+const block = c => cell('b' + c, g => { g.fillStyle = c; g.fillRect(-32, -32, 64, 64); });
 const stamp = (c, n, x, y, r) => drawCell(c, n, x - r, y - r, r * 2, r * 2);
 export const juice = { shake: 0, flash: 0, cheer: 0, kx: 0, ky: 0 };
 export const pops = [];
@@ -28,10 +29,12 @@ export function moveFx(dt) {
   }
   live.length = n;
 }
+const ALL = [''], LIT = ['glow', 'ring', 'rest'];
 export function drawFx(c, lit) {
   if (lit) c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const m = c.getTransform(), fine = 84 / Math.hypot(m.a, m.b);   // rings up to this size come from a ready-made picture without looking soft
-  for (const q of live) {
-    if (q.lit !== +lit) continue; const u = q.t / q.m, R = q.r; c.globalAlpha = Math.min(1, u * 1.6);
+  // Added light looks the same in any order, so pieces painted from the same picture go together: changing pictures is what costs
+  for (const k of lit ? LIT : ALL) for (const q of live) {
+    if (q.lit !== +lit || (k && (LIT.includes(q.k) ? q.k : 'rest') !== k)) continue; const u = q.t / q.m, R = q.r; c.globalAlpha = Math.min(1, u * 1.6);
     switch (q.k) {
       case 'glow': c.globalAlpha = u; { const r = R * (0.6 + 0.4 * u); c.drawImage(orb(q.c), q.x - r, q.y - r, r * 2, r * 2); } break;
       case 'ember': stamp(c, dot(q.c), q.x, q.y, R * u); break;
@@ -44,6 +47,7 @@ export function drawFx(c, lit) {
       case 'drop': c.fillStyle = q.c; { const a = Math.atan2(q.vy, q.vx); c.beginPath(); c.arc(q.x, q.y, R, a - 1.6, a + 1.6); c.lineTo(q.x - Math.cos(a) * R * 2.4, q.y - Math.sin(a) * R * 2.4); c.fill(); } break;
       case 'flake': c.save(); c.translate(q.x, q.y); c.rotate(q.a); stamp(c, flakePic(q.c), 0, 0, R * 1.2); c.restore(); break;
       case 'do': q.fn(c, u, q); break;
+      case 'chip': c.save(); c.translate(q.x, q.y); c.rotate(q.a); drawCell(c, block(q.c), -R / 2, -R / 2, R, R * 0.8); c.restore(); break;
       default: c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.fillStyle = q.c;
         if (q.k === 'tri') { c.beginPath(); c.moveTo(R * 1.5, 0); c.lineTo(-R * 0.7, R * 0.6); c.lineTo(-R * 0.4, -R * 0.7); c.fill(); }
         else if (q.k === 'shell') { c.fillRect(-R, -R * 0.45, R * 2, R * 0.9); c.fillStyle = '#fff3c4'; c.fillRect(-R, -R * 0.45, R * 2, R * 0.3); }

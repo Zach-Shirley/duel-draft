@@ -22,14 +22,28 @@ export const orb = color => sprite('orb' + color, 96, 96, c => { const g = c.cre
 export const puff = color => sprite('puff' + color, 96, 96, c => { const r = rng(9); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = 48 + Math.cos(a) * 17 * r(), y = 48 + Math.sin(a) * 17 * r(), R = 18 + r() * 12, g = c.createRadialGradient(x, y - 4, 1, x, y, R); g.addColorStop(0, alpha(color, 0.5)); g.addColorStop(0.6, alpha(color, 0.22)); g.addColorStop(1, alpha(color, 0)); c.fillStyle = g; c.fillRect(0, 0, 96, 96); } });
 export const glow = (c, color, x, y, r, a = 1) => { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(orb(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = g; };
 
+// Big soft light is gathered on a small sheet and laid over the stage in one go: it has no sharp edges to lose,
+// and many large pictures on top of each other are slow. Returns the sheet's pen, set up in the stage's own coordinates.
+const sheets = new Map();
+export function soft(c, name, div) {
+  const w = Math.ceil(c.canvas.width / div), h = Math.ceil(c.canvas.height / div); let o = sheets.get(name); if (!o) sheets.set(name, o = canvas(w, h));
+  if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
+  const g = o.getContext('2d'), m = c.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+  g.setTransform(m.a / div, m.b / div, m.c / div, m.d / div, m.e / div, m.f / div); return g;
+}
+export function laySoft(c, name, div) { const o = sheets.get(name); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(o, 0, 0, o.width * div, o.height * div); c.restore(); }
+
 // One shared picture for all small particles: drawing hundreds of bits from the same source is far quicker than from many
 const CELL = 64, SIDE = 16; let atlas = null, cells = new Map();
 export function cell(key, paint) {
   let n = cells.get(key); if (n === undefined) { if (!atlas) atlas = canvas(CELL * SIDE, CELL * SIDE); if (cells.size >= SIDE * SIDE) { cells.clear(); atlas.getContext('2d').clearRect(0, 0, CELL * SIDE, CELL * SIDE); } n = cells.size; cells.set(key, n); const g = atlas.getContext('2d'); g.save(); g.beginPath(); g.rect((n % SIDE) * CELL + 1, ((n / SIDE) | 0) * CELL + 1, CELL - 2, CELL - 2); g.clip(); g.translate((n % SIDE) * CELL + CELL / 2, ((n / SIDE) | 0) * CELL + CELL / 2); paint(g); g.restore(); }
   return n;
 }
+const orbPic = col => cell('o' + col, g => g.drawImage(orb(col), -32, -32, 64, 64));
+// The same glow for small ones, from the shared picture
+export const glint = (c, color, x, y, r, a = 1) => { const g = c.globalAlpha; c.globalAlpha = g * a; drawCell(c, orbPic(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = g; };
 export const drawCell = (c, n, x, y, w, h) => c.drawImage(atlas, (n % SIDE) * CELL + 0.5, ((n / SIDE) | 0) * CELL + 0.5, CELL - 1, CELL - 1, x, y, w, h);
-export const forgetCells = () => { atlas = null; cells.clear(); rims = null; rows.clear(); };
+export const forgetCells = () => { atlas = null; sheets.clear(); cells.clear(); rims = null; rows.clear(); };
 // Rings from a shared picture: outlines drawn one by one were the slowest thing in a crowded fight. Each colour and shape gets a row with every line width,
 // painted once on first use, because painting between draws makes the browser copy the whole picture. False when the picture is full: draw an outline instead.
 const RIM = 52, BOX = 128, WIDTHS = 16, ROWS = 24, THICK = 0.42, STEP = Math.log(1.3); let rims = null; const rows = new Map();
